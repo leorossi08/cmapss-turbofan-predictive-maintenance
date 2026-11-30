@@ -55,7 +55,7 @@ Convenções usadas abaixo:
 
 | Tabela | Conteúdo | CSV | Como regenerar |
 |---|---|---|---|
-| B.1 | Variância do T50 explicada pelo regime e R² do sensor virtual | `regime_variance_by_subset.csv` + `sensor_virtual_r2_regime.csv` | `python -m pdm_cmaps.monitoring.layer`; `python -m pdm_cmaps.experiments.exploracao_r2_resumo` |
+| B.1 | Variância do T50 explicada pelo regime e R² do sensor virtual | `regime_variance_by_subset.csv` + `sensor_virtual_r2_regime.csv` | `python -m pdm_cmaps.monitoring.layer`; `python -c "from pdm_cmaps.experiments.exploracao_r2_resumo import tabela_r2_regime as t; t()"` |
 | B.2 | RMSE no teste oficial, cinco sementes | `rul_oficial_resumo.csv` (`global_w15`) | como 5.2 |
 | B.3 | RMSE sem truncar e NASA por motor | `rul_oficial_resumo.csv` + `rul_oficial_boosting_regime.csv` | como 5.2 |
 | B.4 | Redes em quatro configurações + XGBoost por regime | `rul_oficial_resumo.csv` + `rul_oficial_boosting_regime.csv` | como 5.2 |
