@@ -66,3 +66,27 @@ def plano_meu() -> Plan:
 ## Tabelas da monografia
 
 `montar_tabelas.py` monta `tcc-writing/tables/` a partir de `results/`: copia as tabelas dos estudos e calcula as derivadas (testes por motor do RUL oficial, boosting por regime, largura do conformal na zona crítica, diagnóstico do FD003, hiperparâmetros escolhidos, ajustado × padrão, métricas estendidas, F1 dos alertas e métricas dos sensores virtuais). No fim tira as linhas do MiniRocket. Exige os `results/` da rodada completa (Colab); sem eles para com erro, sem mexer nas tabelas já versionadas. Depois rode `python -m pytest tests/test_invariantes_tabelas.py`.
+
+## Reproduzir sem apagar os resultados atuais
+
+Os estudos escrevem sempre em `results/` e `tcc-writing/tables/` **da cópia do repositório em que rodam**. Para refazer tudo sem tocar nos resultados atuais, rode numa segunda cópia (um *worktree* do git, que compartilha o histórico mas tem pastas próprias) e compare depois:
+
+```bash
+# 1. segunda cópia do código, ao lado da atual (results/ começa vazia, então nada é reaproveitado)
+git worktree add ../reproducao HEAD
+cd ../reproducao
+python -m venv .venv && .venv/bin/python -m pip install -e ".[dev,tuning]"   # mesmas versões fixas do pyproject.toml
+
+# 2. reexecução completa (horas; retomável). No fim, o plano roda tests/test_numeros_da_monografia.py
+#    contra as tabelas que ele acabou de gerar: o texto é conferido contra o código, não contra os CSVs antigos.
+DASHBOARD_DIR=/tmp/sem-dashboard .venv/bin/python scripts/rodar.py rodar tudo
+
+# 3. de volta à cópia original: compara as duas pastas de tabelas, arquivo a arquivo e célula a célula
+cd -
+python scripts/comparar_tabelas.py tcc-writing/tables ../reproducao/tcc-writing/tables --saida comparacao.csv
+
+# 4. (opcional) confere o texto contra as tabelas novas sem rodar nada
+TCC_TABLES=../reproducao/tcc-writing/tables python -m pytest tests/test_numeros_da_monografia.py
+```
+
+`comparar_tabelas.py` lista os arquivos idênticos, dentro da tolerância (`--tol`, padrão 0,05) e divergentes, e sai com código 1 se algo divergir ou faltar. Diferenças pequenas nas redes neurais são esperadas entre máquinas diferentes (o determinismo vale por máquina); nas árvores e nos detectores, com as versões fixas, as tabelas devem sair iguais. Para apagar a cópia depois: `git worktree remove ../reproducao`.
