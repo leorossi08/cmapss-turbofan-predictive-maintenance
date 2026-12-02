@@ -2,7 +2,9 @@
 
 POR QUE EXISTE: `test_invariantes_tabelas.py` confere que os CSVs não têm valores impossíveis, mas não que eles digam o que o texto diz.
 Aqui cada número citado no Capítulo 5 (e nas Seções 4.3 e 5.1) é lido do CSV indicado em `TABELAS.md`, com o mesmo filtro, e comparado
-ao valor impresso. A tolerância é meia unidade da última casa impressa: 88,1 aceita de 88,05 a 88,15. Nada é reexecutado.
+ao valor impresso. A tolerância é meia unidade da última casa impressa: 88,1 aceita de 88,05 a 88,15. Nada é reexecutado aqui:
+o plano `tudo` de `scripts/rodar.py` roda este arquivo no fim, depois de regenerar as tabelas, de modo que cada reexecução completa
+confere o texto contra os números que ela acabou de produzir.
 
 REGRA: se um caso falha, ou o texto ou a tabela mudou. Descubra qual; não troque o número esperado sem corrigir a monografia (ou o
 contrário) no mesmo trabalho. Divergências conhecidas e ainda não resolvidas ficam marcadas com `xfail(strict=True)` e o motivo.
@@ -12,10 +14,13 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 
+import os
+
 import pandas as pd
 import pytest
 
-TABLES = Path(__file__).resolve().parent.parent / "tcc-writing" / "tables"
+# TCC_TABLES aponta para outra pasta de tabelas (p. ex., a de uma reexecução em outra cópia do repositório); o padrão é a versionada.
+TABLES = Path(os.environ.get("TCC_TABLES", Path(__file__).resolve().parent.parent / "tcc-writing" / "tables")).resolve()
 
 # filtros comuns (convenções de TABELAS.md)
 INJ = "Subset == 'FD004' and H == 25 and budget == 0.2"   # falso alarme igualado a 0,2 por 100 ciclos, H = 25
