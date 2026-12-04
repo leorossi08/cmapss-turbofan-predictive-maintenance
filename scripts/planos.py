@@ -96,7 +96,9 @@ def plano_tudo() -> Plan:
     estudos = [passo(s.name, s.module, *s.args, est=estimativas.get(s.name, 600)) for s in STUDIES]
     return Plan("tudo", "pytest + pipeline dos 4 subconjuntos + todos os estudos + sincronização das tabelas e gráficos (horas)",
                 lanes={"A": [passo("pytest", "pytest", "-q", est=60), *pipeline, *estudos]},
-                final=[passo("sincronizacao", "pdm_cmaps.cli.update_all", "--so-sincronizar", est=400)])
+                final=[passo("sincronizacao", "pdm_cmaps.cli.update_all", "--so-sincronizar", est=400),
+                       # confere o texto da monografia contra as tabelas que esta execução acabou de gerar (tests/test_numeros_da_monografia.py)
+                       passo("numeros_da_monografia", "pytest", "-q", "tests/test_numeros_da_monografia.py", est=30)])
 
 
 def plano_rul_oficial() -> Plan:
