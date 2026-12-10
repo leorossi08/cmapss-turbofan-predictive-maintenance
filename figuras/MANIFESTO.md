@@ -4,9 +4,9 @@ Mapeamento das **15 figuras** da versão final da monografia ([`cmapss-turbofan-
 
 ## Figuras de dados (7)
 
-Geradas a partir dos dados C-MAPSS e das tabelas/rodadas do estudo completo na branch [`full-study`](https://github.com/leorossi08/cmapss-turbofan-predictive-maintenance/tree/full-study) (ver `figuras/gerar.py` na `full-study`).
+Geradas a partir dos dados C-MAPSS e das tabelas/rodadas do estudo completo (mantido em arquivo privado separado, ponto de entrada `figuras/gerar.py`).
 
-| Figura | Seção | Arquivo no PDF | Origem / Script (`full-study`) |
+| Figura | Seção | Arquivo no PDF | Origem / Script (estudo completo) |
 |---|---|---|---|
 | 1.1 | Cap. 1 | `F24_bruto_vs_residuo.png` | `figuras/novas.py` (T50 bruto vs. resíduo do sensor virtual, motor 88 do FD004) |
 | 5.1 | Seção 5.2–5.3 | `F23_decomposicao_ganho.png` | `figuras/consistencia.py` (decomposição do ganho da MEWMA: bruto, média do regime, Extra Trees) |

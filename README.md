@@ -4,7 +4,7 @@ Predictive maintenance on NASA C-MAPSS turbofans corresponding to the final mono
 
 This branch (`main`) keeps **only the final method**: regime decoupling, regime-conditioned virtual sensor, EWMA/MEWMA detection with per-engine offset correction, tuned XGBoost RUL with Conformalized Quantile Regression (CQR), and criticality alerts with 5-cycle downward hysteresis.
 
-The complete research archive (blind fault injection, bootstrap tests, Optuna hyperparameter search, 10-model RUL benchmark including PyTorch networks, `tcc-writing/tables/`, Appendix C studies, and figure scripts) is preserved on the [`full-study`](https://github.com/leorossi08/cmapss-turbofan-predictive-maintenance/tree/full-study) branch. The mapping of all 15 figures in the final monograph is in [`figuras/MANIFESTO.md`](figuras/MANIFESTO.md).
+The complete research archive (blind fault injection, bootstrap tests, Optuna hyperparameter search, 10-model RUL benchmark including PyTorch networks, Appendix C studies, and historical figure scripts) is archived privately outside this public release. The mapping of all 15 figures in the final monograph is in [`figuras/MANIFESTO.md`](figuras/MANIFESTO.md).
 
 ## The method in 5 steps
 
