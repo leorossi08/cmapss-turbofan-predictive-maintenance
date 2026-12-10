@@ -1,0 +1,71 @@
+# ── Python ────────────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+*.egg
+build/
+dist/
+.eggs/
+pip-wheel-metadata/
+
+# ── Virtual environments and secrets ──────────────────────────────────────
+.venv/
+venv/
+env/
+.env
+.env.*
+!.env.example
+
+# ── Tool caches ───────────────────────────────────────────────────────────
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.pyright/
+.ipynb_checkpoints/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+.tox/
+.nox/
+.hypothesis/
+
+# ── Generated outputs (reproducible) ──────────────────────────────────────
+# everything `python -m pdm_cmaps ...` writes; stays on the local machine
+/results/
+catboost_info/
+lightning_logs/
+mlruns/
+wandb/
+runs/
+*.log
+*.pt
+*.pth
+*.ckpt
+*.joblib
+*.pkl
+*.npz
+*.npy
+
+# ── Temporary files ───────────────────────────────────────────────────────
+tmp/
+temp/
+*.tmp
+*.bak
+*.orig
+*.rej
+*~
+.nfs*
+
+# ── Editors and operating systems ─────────────────────────────────────────
+.idea/
+.vscode/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ── Local AI tool settings ────────────────────────────────────────────────
+.aider*

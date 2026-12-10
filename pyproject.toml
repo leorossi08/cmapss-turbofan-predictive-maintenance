@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pdm-cmaps"
+version = "0.1.0"
+description = "Predictive maintenance on NASA C-MAPSS turbofans: final monitoring method (regimes, virtual sensor, EWMA/MEWMA, tuned XGBoost RUL, CQR, alerts)"
+requires-python = ">=3.12"
+# Pinned versions: the ones that produced the reported numbers (other scikit-learn versions change the 6-regime results).
+dependencies = [
+    "numpy==2.5.4", "pandas==3.1.1", "scipy==1.18.1", "scikit-learn==1.9.1", "matplotlib==3.11.2",
+    "xgboost==3.4.1", "lightgbm==4.7.0", "joblib==1.6.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest==9.2.0"]
+
+[project.scripts]
+pdm-cmaps = "pdm_cmaps.__main__:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+markers = [
+    "requirement(id): Traceability marker for plan requirement IDs",
+    "slow: Slow end-to-end checks",
+]
+addopts = '-m "not slow"'
