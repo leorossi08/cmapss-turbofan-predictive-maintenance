@@ -219,7 +219,7 @@ def f14_linhas(results: Path, unit: int = 179, subset: str = "FD004", maint_cycl
     vs.apply_style()
     df = pd.read_csv(results / f"maintenance_guide_{subset.lower()}" / "tables" / "rul_holdout_predictions.csv")
     eng = df[df["unit_id"] == unit].sort_values("cycle")
-    models = [c.replace("RUL_predicted_", "") for c in df.columns if c.startswith("RUL_predicted_") and "MiniRocket" not in c]  # MiniRocket fora da monografia
+    models = [c.replace("RUL_predicted_", "") for c in df.columns if c.startswith("RUL_predicted_")]
     ymax = float(eng["RUL_actual"].max())
     ncol = 5
     nrow = int(np.ceil(len(models) / ncol))

@@ -29,7 +29,6 @@ from pdm_cmaps.reporting.plots_spc import (
     plot_actual_vs_predicted_with_envelope,
     plot_failure_detection,
     plot_geometric_envelope_detection,
-    plot_minirocket_feature_filtering,
     plot_signal_filtering_comparison,
     plot_time_series_envelope_detection,
 )
@@ -62,7 +61,6 @@ __all__ = [
     "plot_failure_detection",
     "plot_geometric_envelope_detection",
     "plot_learning_curves",
-    "plot_minirocket_feature_filtering",
     "plot_model_r2",
     "plot_regime_scores",
     "plot_sensor_cycle_windows_by_regime",
