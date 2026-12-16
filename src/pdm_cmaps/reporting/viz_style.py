@@ -14,6 +14,7 @@ AXIS = "#c3c2b7"
 SERIES = ("#2a78d6", "#eb6834", "#1baf7a")  # categorical colors 1-3 (blue, orange, aqua)
 STATUS = ("#0ca30c", "#fab219", "#ec835a", "#d03b3b")  # good, attention, warning, critical
 LEVEL_LABELS = ("Normal", "Attention", "Warning", "Critical")
+LEVEL_NAMES_PT = ("Normal", "Atenção", "Alerta", "Crítico")  # labels of the Portuguese monograph figures
 
 LINE_W = 2.0
 MARKER_PT = 8.0  # points; >= 8 px at 100 dpi

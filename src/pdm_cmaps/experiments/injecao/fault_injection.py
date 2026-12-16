@@ -248,7 +248,6 @@ def detect(world: World, run_dir: Path) -> pd.DataFrame:
 
 def _model_recipes(names: list[str], seed: int):
     from pdm_cmaps.pipeline.extra_models import build_extra_models
-    from pdm_cmaps.modeling.minirocket import MiniRocketRULModel
     from pdm_cmaps.modeling.registry import get_model_pool
 
     pool, extras = get_model_pool(seed), build_extra_models(seed)
@@ -260,8 +259,6 @@ def _model_recipes(names: list[str], seed: int):
             yield name, "sklearn", pool[name], False
         elif name.endswith(suffix) and name[: -len(suffix)] in pool:
             yield name, "sklearn", pool[name[: -len(suffix)]], True
-        elif name == "MiniRocket + RidgeCV":
-            yield name, "deep", MiniRocketRULModel(seq_length=15, num_kernels=1000, random_state=seed), False
         else:
             print(f"[WARN] no recipe for model {name!r}; omitted", flush=True)
 
@@ -392,7 +389,6 @@ def plot_detection_power(summary: pd.DataFrame, path: Path) -> None:
 NOMES_RUL_PT = {
     "XGBoost (NASA Loss)": "XGBoost (perda NASA)",
     "Support Vector Machine (SVM)": "SVM linear",
-    "MiniRocket + RidgeCV": "MiniRocket + Ridge",
     "PyTorch RNN (LSTM)": "LSTM (PyTorch)",
     "PyTorch CNN": "CNN (PyTorch)",
     "PyTorch Transformer": "Transformer (PyTorch)",
@@ -467,7 +463,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--seed", type=int, default=42)
     p.add_argument("--healthy-cycle-limit", type=int, default=DEFAULT_HEALTHY_CYCLE_LIMIT)
     p.add_argument("--stage", choices=["all", "generate", "detect", "score"], default="all")
-    p.add_argument("--include-deep", action="store_true", help="also CNN / LSTM / Transformer / MiniRocket (slow)")
+    p.add_argument("--include-deep", action="store_true", help="also CNN / LSTM / Transformer (slow)")
     p.add_argument("--alert-rul", type=float, default=60.0, help="a model 'alerts' when its 3-cycle mean RUL <= this")
     p.add_argument("--max-engines", type=int, default=None)
     p.add_argument("--output-dir", type=Path, default=OUT_DEFAULT)
