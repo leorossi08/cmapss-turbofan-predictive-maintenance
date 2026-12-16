@@ -248,9 +248,9 @@ def detect(world: World, run_dir: Path) -> pd.DataFrame:
 
 def _model_recipes(names: list[str], seed: int):
     from pdm_cmaps.pipeline.extra_models import build_extra_models
-    from pdm_cmaps.modeling.registry import get_model_pool
+    from pdm_cmaps.modeling.registry import get_benchmark_pool
 
-    pool, extras = get_model_pool(seed), build_extra_models(seed)
+    pool, extras = get_benchmark_pool(seed), build_extra_models(seed)
     suffix = " (+temporal)"
     for name in names:
         if name in extras:
@@ -264,11 +264,11 @@ def _model_recipes(names: list[str], seed: int):
 
 
 def predict_rul(world: World, run_dir: Path, names: list[str]) -> pd.DataFrame | None:
-    """RUL-model transplant stage. It needs the model pool of the research archive (`full-study`)."""
+    """RUL-model transplant stage. It needs the optional benchmark dependencies (`pip install -e ".[benchmark]"`)."""
     try:
         from pdm_cmaps.pipeline.extra_models import fit_predict
     except ImportError:
-        print("[skip] RUL-model transplant needs the model pool of the research archive (full-study); detection stages are unaffected", flush=True)
+        print("[skip] RUL-model transplant needs PyTorch and CatBoost (pip install -e \".[benchmark]\"); detection stages are unaffected", flush=True)
         return None
 
     blind = pd.read_csv(run_dir / "dados_cegos" / "cego_rul.csv").sort_values(["unit_id", "cycle"]).reset_index(drop=True)

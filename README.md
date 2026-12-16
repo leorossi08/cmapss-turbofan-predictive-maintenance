@@ -4,7 +4,7 @@ Predictive maintenance on NASA C-MAPSS turbofans corresponding to the final mono
 
 This branch (`main`) keeps **only the final method**: regime decoupling, regime-conditioned virtual sensor, EWMA/MEWMA detection with per-engine offset correction, tuned XGBoost RUL with Conformalized Quantile Regression (CQR), and criticality alerts with 5-cycle downward hysteresis.
 
-Blind fault injection and the engine-level bootstrap of Section 4.5 are included (see *Reproducing the detector comparison* below). The monograph's data figures (`python figuras/gerar.py`) and the CSVs behind its tables (`tcc-writing/tables/`, [`TABELAS.md`](TABELAS.md)) are included. The rest of the research (Optuna hyperparameter search, 10-model RUL benchmark including PyTorch networks, Appendix C studies, RUL transplant stage) lives on the `full-study` branch of [`cmapss-turbofan-predictive-maintenance-archive`](https://github.com/leorossi08/cmapss-turbofan-predictive-maintenance-archive). The mapping of all 15 figures in the final monograph is in [`figuras/MANIFESTO.md`](figuras/MANIFESTO.md).
+Blind fault injection and the engine-level bootstrap of Section 4.5 are included (see *Reproducing the detector comparison* below). The monograph's data figures (`python figuras/gerar.py`), the CSVs behind its tables (`tcc-writing/tables/`, [`TABELAS.md`](TABELAS.md)), the 10-model RUL benchmark with the chosen hyperparameters (optional PyTorch) and the RUL transplant stage of the blind injection are included. The Optuna hyperparameter search and the remaining exploratory studies live on the `full-study` branch of [`cmapss-turbofan-predictive-maintenance-archive`](https://github.com/leorossi08/cmapss-turbofan-predictive-maintenance-archive). The mapping of all 15 figures in the final monograph is in [`figuras/MANIFESTO.md`](figuras/MANIFESTO.md).
 
 ## The method in 5 steps
 
@@ -63,6 +63,23 @@ Outputs: `results/injecao_deteccao_ic/principal/poder_ic.csv` (power with interv
 
 Where things live: `analysis/bootstrap.py` is the statistical core (resampling, threshold re-matching, intervals, contrasts, Holm) and works on arrays of alarms; `experiments/injecao/` holds the injection (`fault_injection.py`), the detectors on the blind series (`fault_detection_study.py`) and the driver (`poder_bootstrap.py`). Frozen constants are in `protocol.py` (`FAR_BUDGET`, `N_BOOTSTRAP`, `SEED_BOOTSTRAP`, `CI_LEVEL`). On FD001 and FD003 (seeds 42 and 7) this code gives the same alarms and the same tables as the research archive. The RUL-model transplant stage of `fault_injection.py` needs the archive's model pool and is skipped here.
 
+## Reproducing the RUL benchmark (Tables 5.2 to 5.4, B.2 to B.4, B.16 to B.19)
+
+Needs the optional dependencies (PyTorch and CatBoost). On a CPU-only machine install PyTorch first, so pip does not pick the CUDA build:
+
+```bash
+pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+pip install -e ".[dev,benchmark]"
+
+# official test with the hyperparameters already chosen (data/hiperparametros/), 3 seeds
+python -m pdm_cmaps.experiments.rul.benchmark_oficial_completo --part tuned --subsets FD004 --output-dir results/benchmark_oficial_tuned
+# default (reference) hyperparameters, 5 seeds: --part main; networks in 4 configurations: --part extras; boosting by regime: --part boosting
+```
+
+The hyperparameter *search* (Optuna) is not part of this repository; only its result is used. MiniRocket is not used in the monograph and is not included.
+
+**What was checked.** FD001, seed 42, `--part tuned`: the 7 tabular models (Ridge, Random Forest, XGBoost, XGBoost NASA, LightGBM, CatBoost, MLP) reproduce the monograph's `tcc-writing/tables/rul_ajustado_metricas_por_semente.csv` exactly (RMSE equal to 6 decimals). The 3 PyTorch networks differ (e.g. LSTM RMSE 11.70 vs 12.67 on an Intel Xeon): their results are bit-for-bit repeatable on the same CPU, but the monograph's numbers were only repeated on AMD EPYC (check with `lscpu`).
+
 ## Reproducing the monograph figures
 
 ```bash
@@ -82,7 +99,9 @@ src/pdm_cmaps/
   domain/      C-MAPSS schema, capped RUL target (125) and metrics (no I/O)
   data/        file loader, engine-level split without leakage, causal features
   detection/   regimes, virtual sensor, EWMA (spc), MEWMA (multivariate)
-  modeling/    tabular model factory (Ridge, Extra Trees, XGBoost, XGBoost NASA, LightGBM) and grouped OOF
+  modeling/    tabular model factory (Ridge, Extra Trees, XGBoost, XGBoost NASA, LightGBM + benchmark models), grouped OOF, PyTorch networks (optional)
+  pipeline/    extra benchmark models (SVM, PyTorch) and a uniform fit/predict
+  experiments/ blind injection + bootstrap (injecao/), RUL benchmark (rul/)
   monitoring/  CQR and split-conformal intervals, hysteresis, criticality, cost, reports, monitoring layer
   reporting/   matplotlib style and monitoring-layer figures
   analysis/    engine-level bootstrap, paired contrasts and Holm correction
