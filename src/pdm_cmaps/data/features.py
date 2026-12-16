@@ -2,10 +2,40 @@
 
 from __future__ import annotations
 
-import pandas as pd
 import numpy as np
+import pandas as pd
 
 
+
+
+def _causal_columns(
+    ordered: pd.DataFrame,
+    sensor_cols: list[str],
+    windows: tuple[int, ...],
+    fallback_stds: dict[tuple[str, int], float] | None = None,
+) -> dict[str, pd.Series]:
+    """Lags, delta and rolling mean/std/slope of each sensor; `ordered` is sorted by engine and cycle."""
+    fallback_stds = fallback_stds or {}
+    new_cols: dict[str, pd.Series] = {}
+    for sensor in sensor_cols:
+        grouped = ordered.groupby("unit_id", sort=False)[sensor]
+        lag1 = grouped.shift(1)
+        lag2 = grouped.shift(2)
+        new_cols[f"{sensor}_lag1"] = lag1.fillna(ordered[sensor])
+        # At t=2: lag2 takes lag1 (x at t=1); at t=1, the sensor itself
+        new_cols[f"{sensor}_lag2"] = lag2.fillna(lag1).fillna(ordered[sensor])
+        new_cols[f"{sensor}_delta"] = (ordered[sensor] - lag1).fillna(0.0)
+        for window in windows:
+            new_cols[f"{sensor}_rollmean_{window}"] = grouped.transform(
+                lambda values: values.shift(1).rolling(window, min_periods=1).mean()
+            ).fillna(ordered[sensor])
+            new_cols[f"{sensor}_rollstd_{window}"] = grouped.transform(
+                lambda values: values.shift(1).rolling(window, min_periods=2).std()
+            ).fillna(fallback_stds.get((sensor, window), 0.0))
+            # Causal slope over window w: (x(t) - x(t-w)) / w
+            lag_w = grouped.shift(window).fillna(grouped.transform("first"))
+            new_cols[f"{sensor}_slope_{window}"] = ((ordered[sensor] - lag_w) / float(window)).fillna(0.0)
+    return new_cols
 
 
 class CausalFeatureEngineer:
@@ -35,26 +65,7 @@ class CausalFeatureEngineer:
         """Adds the causal features, filling the first cycles with the learned value."""
         result = frame.sort_values(["unit_id", "cycle"]).copy().reset_index(drop=True)
         result["is_startup"] = (result["cycle"] <= 2).astype(float)
-        new_cols: dict[str, pd.Series | np.ndarray] = {}
-        for sensor in self.sensor_cols:
-            grouped = result.groupby("unit_id", sort=False)[sensor]
-            lag1 = grouped.shift(1)
-            lag2 = grouped.shift(2)
-            new_cols[f"{sensor}_lag1"] = lag1.fillna(result[sensor])
-            # At t=2: lag2 takes lag1 and, if missing, the sensor itself
-            new_cols[f"{sensor}_lag2"] = lag2.fillna(lag1).fillna(result[sensor])
-            new_cols[f"{sensor}_delta"] = (result[sensor] - lag1).fillna(0.0)
-            for window in self.windows:
-                fallback_std = self.healthy_rollstd_medians_.get((sensor, window), 0.0)
-                new_cols[f"{sensor}_rollmean_{window}"] = grouped.transform(
-                    lambda values: values.shift(1).rolling(window, min_periods=1).mean()
-                ).fillna(result[sensor])
-                new_cols[f"{sensor}_rollstd_{window}"] = grouped.transform(
-                    lambda values: values.shift(1).rolling(window, min_periods=2).std()
-                ).fillna(fallback_std)
-                # Causal slope over window w: (x(t) - x(t-w)) / w
-                lag_w = grouped.shift(window).fillna(grouped.transform("first"))
-                new_cols[f"{sensor}_slope_{window}"] = ((result[sensor] - lag_w) / float(window)).fillna(0.0)
+        new_cols = _causal_columns(result, self.sensor_cols, self.windows, self.healthy_rollstd_medians_)
         if new_cols:
             result = pd.concat([result, pd.DataFrame(new_cols, index=result.index)], axis=1)
         return result
@@ -70,24 +81,7 @@ def engineer_causal_temporal_features(
 ) -> pd.DataFrame:
     """Lags, differences, rolling statistics and causal slopes (current and past data only)."""
     result = frame.sort_values(["unit_id", "cycle"]).copy().reset_index(drop=True)
-    new_cols: dict[str, pd.Series | np.ndarray] = {}
-    for sensor in sensor_cols:
-        grouped = result.groupby("unit_id", sort=False)[sensor]
-        lag1 = grouped.shift(1)
-        lag2 = grouped.shift(2)
-        new_cols[f"{sensor}_lag1"] = lag1.fillna(result[sensor])
-        # At t=2: lag2 takes lag1 (x at t=1), not x at t=2
-        new_cols[f"{sensor}_lag2"] = lag2.fillna(lag1).fillna(result[sensor])
-        new_cols[f"{sensor}_delta"] = (result[sensor] - lag1).fillna(0.0)
-        for window in windows:
-            new_cols[f"{sensor}_rollmean_{window}"] = grouped.transform(
-                lambda values: values.shift(1).rolling(window, min_periods=1).mean()
-            ).fillna(result[sensor])
-            new_cols[f"{sensor}_rollstd_{window}"] = grouped.transform(
-                lambda values: values.shift(1).rolling(window, min_periods=2).std()
-            ).fillna(0.0)
-            lag_w = grouped.shift(window).fillna(grouped.transform("first"))
-            new_cols[f"{sensor}_slope_{window}"] = ((result[sensor] - lag_w) / float(window)).fillna(0.0)
+    new_cols = _causal_columns(result, sensor_cols, windows)
     if new_cols:
         result = pd.concat([result, pd.DataFrame(new_cols, index=result.index)], axis=1)
     return result

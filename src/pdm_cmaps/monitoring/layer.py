@@ -54,6 +54,11 @@ from pdm_cmaps.protocol import (
 MEWMA_CALIBRATION_MONITORING = MEWMA_CALIBRATION_NATIVE
 
 
+def _n_regimes(subset: str) -> int:
+    """FD002 and FD004 fly six operating conditions; FD001 and FD003, one."""
+    return 6 if subset.upper() in {"FD002", "FD004"} else 1
+
+
 def _policy_grid(base: CriticalityPolicy) -> dict[str, CriticalityPolicy]:
     """Sensitivity grid of the thresholds: critical at 10/15/20 cycles (x2, x4 for the others)."""
     grid = {}
@@ -130,6 +135,28 @@ def _make_quantile_xgboost(q: float, params: dict, seed: int, n_jobs: int = -1):
     )
 
 
+def _fit_predict_xgboost(
+    train: pd.DataFrame,
+    evalf: pd.DataFrame,
+    cols: list[str],
+    params: dict,
+    seed: int,
+    alpha: float,
+    n_jobs: int,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Point, alpha/2 and 1-alpha/2 quantile predictions for `evalf`, clipped to the RUL range."""
+    X = train[cols].to_numpy(dtype=float)
+    y = train["RUL"].to_numpy(dtype=float)
+    X_eval = evalf[cols].to_numpy(dtype=float)
+    models = (
+        get_model("xgboost", random_state=seed, n_jobs=n_jobs, **dict(params["hyper"])),
+        _make_quantile_xgboost(alpha / 2.0, params, seed, n_jobs),
+        _make_quantile_xgboost(1.0 - alpha / 2.0, params, seed, n_jobs),
+    )
+    point, q_lo, q_hi = (np.clip(model.fit(X, y).predict(X_eval), 0.0, DEFAULT_RUL_CAP) for model in models)
+    return point, q_lo, q_hi
+
+
 def _tuned_xgboost_oof_and_test(
     train_df: pd.DataFrame,
     test_df: pd.DataFrame,
@@ -143,39 +170,21 @@ def _tuned_xgboost_oof_and_test(
     n_jobs: int = -1,
 ) -> dict:
     """5-fold grouped OOF and holdout predictions (point + alpha/2 and 1-alpha/2 quantiles) without leakage."""
-    q_lo_level = alpha / 2.0
-    q_hi_level = 1.0 - alpha / 2.0
-    hyper = dict(params["hyper"])
-
     oof_parts = []
     splitter = GroupKFold(n_splits=n_splits)
     for tr_idx, va_idx in splitter.split(train_df, groups=train_df["unit_id"]):
         tr_fold = train_df.iloc[tr_idx].reset_index(drop=True)
         va_fold = train_df.iloc[va_idx].reset_index(drop=True)
         tr_f, va_f, cols_f = _prepare_rul_frames(tr_fold, va_fold, sensors, n_regimes, params, healthy_cycle_limit)
-        X_f = tr_f[cols_f].to_numpy(dtype=float)
-        y_f = tr_f["RUL"].to_numpy(dtype=float)
-        Xv_f = va_f[cols_f].to_numpy(dtype=float)
-
-        pred_f = get_model("xgboost", random_state=seed, n_jobs=n_jobs, **hyper).fit(X_f, y_f).predict(Xv_f)
-        qlo_f = _make_quantile_xgboost(q_lo_level, params, seed, n_jobs).fit(X_f, y_f).predict(Xv_f)
-        qhi_f = _make_quantile_xgboost(q_hi_level, params, seed, n_jobs).fit(X_f, y_f).predict(Xv_f)
-
         part = va_f[["unit_id", "cycle", "RUL"]].copy()
-        part["oof_point"] = np.clip(pred_f, 0.0, DEFAULT_RUL_CAP)
-        part["oof_q_lo"] = np.clip(qlo_f, 0.0, DEFAULT_RUL_CAP)
-        part["oof_q_hi"] = np.clip(qhi_f, 0.0, DEFAULT_RUL_CAP)
+        part["oof_point"], part["oof_q_lo"], part["oof_q_hi"] = _fit_predict_xgboost(
+            tr_f, va_f, cols_f, params, seed, alpha, n_jobs
+        )
         oof_parts.append(part)
 
     oof_df = pd.concat(oof_parts, ignore_index=True).sort_values(["unit_id", "cycle"]).reset_index(drop=True)
     tr_full, te_full, cols = _prepare_rul_frames(train_df, test_df, sensors, n_regimes, params, healthy_cycle_limit)
-    X_tr = tr_full[cols].to_numpy(dtype=float)
-    y_tr = tr_full["RUL"].to_numpy(dtype=float)
-    X_te = te_full[cols].to_numpy(dtype=float)
-
-    pred_point = get_model("xgboost", random_state=seed, n_jobs=n_jobs, **hyper).fit(X_tr, y_tr).predict(X_te)
-    pred_q_lo = _make_quantile_xgboost(q_lo_level, params, seed, n_jobs).fit(X_tr, y_tr).predict(X_te)
-    pred_q_hi = _make_quantile_xgboost(q_hi_level, params, seed, n_jobs).fit(X_tr, y_tr).predict(X_te)
+    pred_point, pred_q_lo, pred_q_hi = _fit_predict_xgboost(tr_full, te_full, cols, params, seed, alpha, n_jobs)
 
     return {
         "tr_meta": oof_df[["unit_id", "cycle", "RUL"]].reset_index(drop=True),
@@ -183,15 +192,15 @@ def _tuned_xgboost_oof_and_test(
         "oof_point": oof_df["oof_point"].to_numpy(dtype=float),
         "oof_q_lo": oof_df["oof_q_lo"].to_numpy(dtype=float),
         "oof_q_hi": oof_df["oof_q_hi"].to_numpy(dtype=float),
-        "pred_point": np.clip(pred_point, 0.0, DEFAULT_RUL_CAP),
-        "pred_q_lo": np.clip(pred_q_lo, 0.0, DEFAULT_RUL_CAP),
-        "pred_q_hi": np.clip(pred_q_hi, 0.0, DEFAULT_RUL_CAP),
+        "pred_point": pred_point,
+        "pred_q_lo": pred_q_lo,
+        "pred_q_hi": pred_q_hi,
     }
 
 
 def compute_fleet_alarms(train_df: pd.DataFrame, test_df: pd.DataFrame, subset: str, seed: int, healthy_cycle_limit: int):
     """T50 SPC: regimes + virtual sensor + EWMA alarms on the test engines."""
-    n_regimes = 6 if subset.upper() in {"FD002", "FD004"} else 1
+    n_regimes = _n_regimes(subset)
     regimes = RegimeDecoupler(n_clusters=n_regimes, random_state=seed).fit(train_df)
     virtual = VirtualSensor(
         target_sensor="T50",
@@ -231,7 +240,7 @@ def compute_monitoring(
     train_df = frame.loc[frame["unit_id"].isin(train_units)].sort_values(["unit_id", "cycle"]).reset_index(drop=True)
     test_df = frame.loc[frame["unit_id"].isin(test_units)].sort_values(["unit_id", "cycle"]).reset_index(drop=True)
     sensors = loader.informative_sensors(train_df)
-    n_regimes = 6 if subset_key in {"FD002", "FD004"} else 1
+    n_regimes = _n_regimes(subset_key)
     rul_params = params if params is not None else TUNED_XGBOOST_PARAMS[subset_key]
 
     # Tuned XGBoost RUL + 5-fold grouped OOF conformal calibration (no leakage)
@@ -336,6 +345,34 @@ def compute_monitoring(
     }
 
 
+def _write_alert_messages(
+    events: pd.DataFrame,
+    timeline: pd.DataFrame,
+    policy: CriticalityPolicy,
+    table_dir: Path,
+    alpha: float,
+    seed: int,
+    max_report_events: int,
+) -> None:
+    """Alert messages (facts -> deterministic text, using the lower-bound interval strategy)."""
+    warn_events = events.loc[events["to_level"].isin([LEVEL_NAMES[WARNING], LEVEL_NAMES[CRITICAL]])]
+    if len(warn_events) > max_report_events:
+        warn_events = warn_events.sample(max_report_events, random_state=seed)
+    messages = []
+    for ev in warn_events.to_dict("records"):
+        history = timeline.loc[(timeline["unit_id"] == ev["unit_id"]) & (timeline["cycle"] <= ev["cycle"])]
+        facts = build_facts(history, policy, strategy="interval", coverage_pct=100 * (1 - alpha))
+        messages.append((ev, facts, render_report(facts)))
+    if messages:
+        pd.DataFrame([{**f, "message": m} for _, f, m in messages]).drop(columns=["thresholds"]).to_csv(
+            table_dir / "alert_messages.csv", index=False
+        )
+        (table_dir / "example_alert_messages.md").write_text(
+            "# Example alert messages\n\n" + "\n\n".join(f"- {m}" for _, _, m in messages[:3]) + "\n",
+            encoding="utf-8",
+        )
+
+
 def run_monitoring_layer(
     subset: str,
     output_dir: Path,
@@ -394,23 +431,7 @@ def run_monitoring_layer(
         flush=True,
     )
 
-    # Alert messages (facts -> deterministic text, using the lower-bound interval strategy)
-    warn_events = events.loc[events["to_level"].isin([LEVEL_NAMES[WARNING], LEVEL_NAMES[CRITICAL]])]
-    if len(warn_events) > max_report_events:
-        warn_events = warn_events.sample(max_report_events, random_state=seed)
-    messages = []
-    for ev in warn_events.to_dict("records"):
-        history = timeline.loc[(timeline["unit_id"] == ev["unit_id"]) & (timeline["cycle"] <= ev["cycle"])]
-        facts = build_facts(history, policy, strategy="interval", coverage_pct=100 * (1 - alpha))
-        messages.append((ev, facts, render_report(facts)))
-    if messages:
-        pd.DataFrame([{**f, "message": m} for _, f, m in messages]).drop(columns=["thresholds"]).to_csv(
-            table_dir / "alert_messages.csv", index=False
-        )
-        (table_dir / "example_alert_messages.md").write_text(
-            "# Example alert messages\n\n" + "\n\n".join(f"- {m}" for _, _, m in messages[:3]) + "\n",
-            encoding="utf-8",
-        )
+    _write_alert_messages(events, timeline, policy, table_dir, alpha, seed, max_report_events)
 
     # Figures (through a callback, so monitoring/ does not depend on reporting/)
     if figure_renderer is not None:
@@ -424,7 +445,7 @@ def compute_regime_variance(subsets, seeds, loader: CMapssLoader | None = None) 
     rows = []
     for subset in subsets:
         frame = loader.load(subset)
-        k = 6 if subset.upper() in {"FD002", "FD004"} else 1
+        k = _n_regimes(subset)
         for seed in seeds:
             train_units, test_units = split_engine_units(frame, test_ratio=TEST_RATIO, random_state=seed)
             train_df, test_df = frame.loc[frame["unit_id"].isin(train_units)], frame.loc[frame["unit_id"].isin(test_units)]

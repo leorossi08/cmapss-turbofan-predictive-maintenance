@@ -9,7 +9,7 @@ from sklearn.base import clone
 from sklearn.ensemble import ExtraTreesRegressor
 from sklearn.model_selection import GroupKFold
 
-from pdm_cmaps.detection.spc import StatisticalAnomalyDetector
+from pdm_cmaps.detection.spc import StatisticalAnomalyDetector, persistent_alarm_starts, summarize_fleet
 from pdm_cmaps.domain.schema import DEFAULT_HEALTHY_CYCLE_LIMIT
 
 
@@ -17,6 +17,8 @@ from pdm_cmaps.domain.schema import DEFAULT_HEALTHY_CYCLE_LIMIT
 CANONICAL_EXOGENOUS_FEATURES = [
     "setting_1", "setting_2", "setting_3", "T2", "P2", "P15", "epr", "Nf_dmd", "PCNfR_dmd"
 ]
+NON_FEATURE_COLUMNS = ("unit_id", "cycle", "regime_id", "RUL", "subpart")
+MIN_OFFSET_ROWS = 3  # fewer rows than this in the offset window: no offset for that (engine, regime)
 
 class VirtualSensor:
     """Virtual sensor: one model per regime predicts the sensor from the flight inputs; the residual is the wear."""
@@ -66,144 +68,139 @@ class VirtualSensor:
         """Window W (cycles) for the engine offset; default = the whole healthy window."""
         return int(self.offset_window if self.offset_window is not None else self.healthy_cycle_limit)
 
-    _MIN_OFFSET_ROWS = 3
-
     def _out_of_window(self) -> bool:
         return bool(self.engine_offset and self.calibrate_out_of_window and self._offset_w() < self.healthy_cycle_limit)
 
     def _engine_regime_offsets(self, frame: pd.DataFrame) -> pd.Series:
         """Offset of each (engine, regime): mean z over the engine's first W cycles."""
         win = frame.loc[frame["cycle"] <= self._offset_w()].groupby(["unit_id", "regime_id"])["z_score"].agg(["mean", "size"])
-        return win["mean"].where(win["size"] >= self._MIN_OFFSET_ROWS, 0.0)
+        return win["mean"].where(win["size"] >= MIN_OFFSET_ROWS, 0.0)
 
     @staticmethod
     def _lookup_offsets(frame: pd.DataFrame, offsets: pd.Series) -> pd.Series:
         idx = pd.MultiIndex.from_arrays([frame["unit_id"].to_numpy(), frame["regime_id"].to_numpy()])
         return pd.Series(offsets.reindex(idx).fillna(0.0).to_numpy(), index=frame.index)
 
-    def fit(self, train_frame: pd.DataFrame) -> "VirtualSensor":
-        """Fits one model per regime on the healthy window (with a global fallback model)."""
-        if "regime_id" not in train_frame:
-            raise ValueError("train_frame must have regime_id assigned by a train-fitted regime model")
-        if self.feature_cols is not None:
-            features = list(self.feature_cols)
-        elif self.mode == "exogenous":
-            features = [c for c in CANONICAL_EXOGENOUS_FEATURES if c in train_frame.columns and c != self.target_sensor]
-            if not features:
-                features = [
-                    column for column in train_frame.columns
-                    if column not in {self.target_sensor, "unit_id", "cycle", "regime_id", "RUL", "subpart"}
-                ]
-        else:
-            features = [
-                column for column in train_frame.columns
-                if column not in {self.target_sensor, "unit_id", "cycle", "regime_id", "RUL", "subpart"}
-            ]
-        self.feature_cols = list(features)
-        healthy = train_frame.loc[train_frame["cycle"] <= self.healthy_cycle_limit]
-        if healthy.empty:
-            healthy = train_frame
-
-        # Global fallback model with all healthy data
-        self.fallback_model = clone(self.estimator)
-        self.fallback_model.fit(healthy[self.feature_cols], healthy[self.target_sensor].to_numpy(dtype=float))
-        fb_resid = healthy[self.target_sensor].to_numpy(dtype=float) - self.fallback_model.predict(healthy[self.feature_cols])
-        self.fallback_detector = StatisticalAnomalyDetector(
+    def _new_detector(self) -> StatisticalAnomalyDetector:
+        return StatisticalAnomalyDetector(
             threshold_sigma=self.threshold_sigma,
             ewma_alpha=self.ewma_alpha,
             healthy_cycle_limit=self.healthy_cycle_limit,
             min_consecutive_breaches=self.min_consecutive_breaches,
         )
-        self.fallback_detector.calibrate(fb_resid)
 
+    def _detector_for(self, regime_id) -> StatisticalAnomalyDetector:
+        return self.detectors.get(int(regime_id), self.fallback_detector)
+
+    def _select_features(self, train_frame: pd.DataFrame) -> list[str]:
+        """Explicit list, else the exogenous channels, else every column that is not the target or metadata."""
+        if self.feature_cols is not None:
+            return list(self.feature_cols)
+        if self.mode == "exogenous":
+            exogenous = [c for c in CANONICAL_EXOGENOUS_FEATURES if c in train_frame.columns and c != self.target_sensor]
+            if exogenous:
+                return exogenous
+        return [c for c in train_frame.columns if c != self.target_sensor and c not in NON_FEATURE_COLUMNS]
+
+    def fit(self, train_frame: pd.DataFrame) -> "VirtualSensor":
+        """Fits one model per regime on the healthy window (with a global fallback model)."""
+        if "regime_id" not in train_frame:
+            raise ValueError("train_frame must have regime_id assigned by a train-fitted regime model")
+        self.feature_cols = self._select_features(train_frame)
+        healthy = train_frame.loc[train_frame["cycle"] <= self.healthy_cycle_limit]
+        if healthy.empty:
+            healthy = train_frame
+
+        self._fit_fallback(healthy)
         self.models = {}
         self.detectors = {}
         calibration_parts = []
-
-        all_regimes = sorted(train_frame["regime_id"].unique())
-        for regime_id in all_regimes:
-            rows = healthy.loc[healthy["regime_id"] == regime_id]
-            groups = rows["unit_id"].to_numpy() if not rows.empty else np.array([])
-            n_engines = np.unique(groups).size if groups.size else 0
-
-            if len(rows) < 30 or n_engines < 2:
-                warnings.warn(
-                    f"Regime {regime_id} has {len(rows)} samples and {n_engines} engines (< 30 samples or < 2 engines); "
-                    "using global hierarchical fallback estimator.",
-                    UserWarning,
-                )
-                self.models[int(regime_id)] = self.fallback_model
-                self.detectors[int(regime_id)] = self.fallback_detector
-                if not rows.empty:
-                    oof_rows = rows.copy()
-                    pred = self.fallback_model.predict(rows[self.feature_cols])
-                    oof_rows["prediction"] = pred
-                    oof_rows["residual"] = rows[self.target_sensor] - pred
-                    calibration_parts.append(oof_rows)
-                continue
-
-            n_splits = min(5, n_engines)
-            oof_prediction = np.full(len(rows), np.nan)
-            reg_features = rows[self.feature_cols]
-            target = rows[self.target_sensor].to_numpy(dtype=float)
-
-            for train_idx, valid_idx in GroupKFold(n_splits=n_splits).split(reg_features, target, groups):
-                oof_model = clone(self.estimator)
-                oof_model.fit(reg_features.iloc[train_idx], target[train_idx])
-                oof_prediction[valid_idx] = oof_model.predict(reg_features.iloc[valid_idx])
-
-            if not np.isfinite(oof_prediction).all():
-                nan_mask = ~np.isfinite(oof_prediction)
-                oof_prediction[nan_mask] = self.fallback_model.predict(reg_features.iloc[nan_mask])
-
-            model = clone(self.estimator)
-            model.fit(reg_features, target)
-            self.models[int(regime_id)] = model
-            oof_rows = rows.copy()
-            oof_rows["prediction"] = oof_prediction
-            oof_rows["residual"] = target - oof_prediction
-            calibration_parts.append(oof_rows)
-            detector = StatisticalAnomalyDetector(
-                threshold_sigma=self.threshold_sigma,
-                ewma_alpha=self.ewma_alpha,
-                healthy_cycle_limit=self.healthy_cycle_limit,
-                min_consecutive_breaches=self.min_consecutive_breaches,
-            )
-            detector.calibrate(oof_rows["residual"].to_numpy())
-            self.detectors[int(regime_id)] = detector
+        for regime_id in sorted(train_frame["regime_id"].unique()):
+            calibration_rows = self._fit_regime(regime_id, healthy.loc[healthy["regime_id"] == regime_id])
+            if calibration_rows is not None:
+                calibration_parts.append(calibration_rows)
 
         if not self.models:
             raise ValueError("No regime could be fitted or calibrated")
 
         if calibration_parts:
-            self.calibration_predictions_ = pd.concat(calibration_parts, ignore_index=True).sort_values(["unit_id", "cycle"]).reset_index(drop=True)
-            calibration_z = []
-            self.calibration_predictions_["z_score"] = np.nan
-            for regime_id, rows in self.calibration_predictions_.groupby("regime_id", sort=False):
-                det = self.detectors.get(int(regime_id), self.fallback_detector)
-                z_scores = det.compute_z_scores(rows["residual"].to_numpy())
-                self.calibration_predictions_.loc[rows.index, "z_score"] = z_scores
-                calibration_z.append(z_scores)
-            if self.engine_offset:
-                # Offset only from the first W cycles; then the scale goes back to unit std
-                cp = self.calibration_predictions_
-                off = self._engine_regime_offsets(cp)
-                z_adj = cp["z_score"] - self._lookup_offsets(cp, off)
-                if self._out_of_window():
-                    z_adj = z_adj[cp["cycle"] > self._offset_w()]
-                self.engine_z_scale_ = max(float(z_adj.std()), 1e-8)
-                calibration_z = [(z_adj / self.engine_z_scale_).to_numpy()]
-            self.ewma_detector = StatisticalAnomalyDetector(
-                threshold_sigma=self.threshold_sigma,
-                ewma_alpha=self.ewma_alpha,
-                healthy_cycle_limit=self.healthy_cycle_limit,
-                min_consecutive_breaches=self.min_consecutive_breaches,
-            )
-            self.ewma_detector.calibrate_ewma_distribution(np.concatenate(calibration_z))
+            self._fit_ewma_detector(calibration_parts)
         else:
             self.ewma_detector = self.fallback_detector
-
         return self
+
+    def _fit_fallback(self, healthy: pd.DataFrame) -> None:
+        """Global model and detector with all healthy data."""
+        self.fallback_model = clone(self.estimator)
+        self.fallback_model.fit(healthy[self.feature_cols], healthy[self.target_sensor].to_numpy(dtype=float))
+        residual = healthy[self.target_sensor].to_numpy(dtype=float) - self.fallback_model.predict(healthy[self.feature_cols])
+        self.fallback_detector = self._new_detector()
+        self.fallback_detector.calibrate(residual)
+
+    def _fit_regime(self, regime_id, rows: pd.DataFrame) -> pd.DataFrame | None:
+        """Model and detector of one regime; returns its healthy rows with out-of-fold residuals."""
+        groups = rows["unit_id"].to_numpy() if not rows.empty else np.array([])
+        n_engines = np.unique(groups).size if groups.size else 0
+
+        if len(rows) < 30 or n_engines < 2:
+            warnings.warn(
+                f"Regime {regime_id} has {len(rows)} samples and {n_engines} engines (< 30 samples or < 2 engines); "
+                "using global hierarchical fallback estimator.",
+                UserWarning,
+            )
+            self.models[int(regime_id)] = self.fallback_model
+            self.detectors[int(regime_id)] = self.fallback_detector
+            if rows.empty:
+                return None
+            fallback_rows = rows.copy()
+            prediction = self.fallback_model.predict(rows[self.feature_cols])
+            fallback_rows["prediction"] = prediction
+            fallback_rows["residual"] = rows[self.target_sensor] - prediction
+            return fallback_rows
+
+        oof_prediction = np.full(len(rows), np.nan)
+        features = rows[self.feature_cols]
+        target = rows[self.target_sensor].to_numpy(dtype=float)
+        for train_idx, valid_idx in GroupKFold(n_splits=min(5, n_engines)).split(features, target, groups):
+            oof_model = clone(self.estimator)
+            oof_model.fit(features.iloc[train_idx], target[train_idx])
+            oof_prediction[valid_idx] = oof_model.predict(features.iloc[valid_idx])
+
+        if not np.isfinite(oof_prediction).all():
+            nan_mask = ~np.isfinite(oof_prediction)
+            oof_prediction[nan_mask] = self.fallback_model.predict(features.iloc[nan_mask])
+
+        model = clone(self.estimator)
+        model.fit(features, target)
+        self.models[int(regime_id)] = model
+        oof_rows = rows.copy()
+        oof_rows["prediction"] = oof_prediction
+        oof_rows["residual"] = target - oof_prediction
+        detector = self._new_detector()
+        detector.calibrate(oof_rows["residual"].to_numpy())
+        self.detectors[int(regime_id)] = detector
+        return oof_rows
+
+    def _fit_ewma_detector(self, calibration_parts: list[pd.DataFrame]) -> None:
+        """Calibrates the EWMA on the z scores of all regimes (offset removed, if enabled)."""
+        self.calibration_predictions_ = pd.concat(calibration_parts, ignore_index=True).sort_values(["unit_id", "cycle"]).reset_index(drop=True)
+        calibration_z = []
+        self.calibration_predictions_["z_score"] = np.nan
+        for regime_id, rows in self.calibration_predictions_.groupby("regime_id", sort=False):
+            z_scores = self._detector_for(regime_id).compute_z_scores(rows["residual"].to_numpy())
+            self.calibration_predictions_.loc[rows.index, "z_score"] = z_scores
+            calibration_z.append(z_scores)
+        if self.engine_offset:
+            # Offset only from the first W cycles; then the scale goes back to unit std
+            cp = self.calibration_predictions_
+            offsets = self._engine_regime_offsets(cp)
+            z_adj = cp["z_score"] - self._lookup_offsets(cp, offsets)
+            if self._out_of_window():
+                z_adj = z_adj[cp["cycle"] > self._offset_w()]
+            self.engine_z_scale_ = max(float(z_adj.std()), 1e-8)
+            calibration_z = [(z_adj / self.engine_z_scale_).to_numpy()]
+        self.ewma_detector = self._new_detector()
+        self.ewma_detector.calibrate_ewma_distribution(np.concatenate(calibration_z))
 
     def predict(self, frame: pd.DataFrame) -> pd.DataFrame:
         """Prediction and residual for the rows that have a regime model."""
@@ -229,9 +226,8 @@ class VirtualSensor:
         lifecycle_predictions = self.predict(test_frame)
         calibrated_parts = []
         for regime_id, rows in lifecycle_predictions.groupby("regime_id", sort=False):
-            detector = self.detectors.get(int(regime_id), self.fallback_detector)
             part = rows.copy()
-            part["z_score"] = detector.compute_z_scores(part["residual"].to_numpy())
+            part["z_score"] = self._detector_for(regime_id).compute_z_scores(part["residual"].to_numpy())
             calibrated_parts.append(part)
         if not calibrated_parts:
             raise ValueError("No held-out healthy rows were available to calibrate residuals")
@@ -239,7 +235,7 @@ class VirtualSensor:
         if self.engine_offset:
             # Offset = mean z over the engine's first W cycles
             off_row = self._lookup_offsets(scored, self._engine_regime_offsets(scored))
-            sigma_row = scored["regime_id"].map(lambda r: self.detectors.get(int(r), self.fallback_detector).sigma_e).astype(float)
+            sigma_row = scored["regime_id"].map(lambda r: self._detector_for(r).sigma_e).astype(float)
             scored["prediction"] = scored["prediction"] + off_row * sigma_row
             scored["residual"] = scored["residual"] - off_row * sigma_row
             scored["z_score"] = (scored["z_score"] - off_row) / self.engine_z_scale_
@@ -265,25 +261,10 @@ class VirtualSensor:
             # Alarm only after H, with persistence
             raw_breaches_bool = np.abs(ordered["z_score"].to_numpy()) >= self.threshold_sigma
             breaches = (ewma >= limits) & raw_breaches_bool
-            if self.min_consecutive_breaches > 1:
-                online_breaches = breaches & monitoring_mask
-                consec = (
-                    pd.Series(online_breaches)
-                    .rolling(window=self.min_consecutive_breaches, min_periods=self.min_consecutive_breaches)
-                    .sum()
-                    .to_numpy()
-                )
-                sustained_ends = np.flatnonzero(consec >= self.min_consecutive_breaches)
-                online_alarm_positions = (
-                    sustained_ends - (self.min_consecutive_breaches - 1)
-                    if sustained_ends.size
-                    else np.array([], dtype=int)
-                )
-            else:
-                online_alarm_positions = np.flatnonzero(breaches & monitoring_mask)
+            alarm_positions = persistent_alarm_starts(breaches & monitoring_mask, self.min_consecutive_breaches)
 
             eol = int(ordered["cycle"].max())
-            alarm_cycle = int(ordered.iloc[online_alarm_positions[0]]["cycle"]) if online_alarm_positions.size else None
+            alarm_cycle = int(ordered.iloc[alarm_positions[0]]["cycle"]) if alarm_positions.size else None
             lead_time = eol - alarm_cycle if alarm_cycle is not None else 0
 
             records.append({
@@ -296,15 +277,4 @@ class VirtualSensor:
                 "detected": alarm_cycle is not None,
             })
         per_engine = pd.DataFrame(records)
-        detected_engines = per_engine.loc[per_engine["detected"]]
-        mean_lead_time_detected = float(detected_engines["lead_time_cycles"].mean()) if not detected_engines.empty else 0.0
-
-        summary = {
-            "total_engines": len(per_engine),
-            "detection_rate_pct": float(per_engine["detected"].mean() * 100.0),
-            "mean_lead_time_cycles": float(per_engine["lead_time_cycles"].mean()),
-            "mean_lead_time_detected_cycles": mean_lead_time_detected,
-            "mean_healthy_false_alarm_pct": float(per_engine["healthy_far"].mean() * 100.0),
-            "premature_alarm_pct": float(per_engine["premature_alarm"].mean() * 100.0),
-        }
-        return scored.reset_index(drop=True), per_engine, summary
+        return scored.reset_index(drop=True), per_engine, summarize_fleet(per_engine)

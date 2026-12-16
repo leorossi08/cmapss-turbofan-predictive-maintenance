@@ -7,7 +7,8 @@ import numpy as np
 import pandas as pd
 from sklearn.base import clone
 
-from pdm_cmaps.detection.virtual_sensor import VirtualSensor
+from pdm_cmaps.detection.spc import persistent_alarm_starts, summarize_fleet
+from pdm_cmaps.detection.virtual_sensor import MIN_OFFSET_ROWS, VirtualSensor
 from pdm_cmaps.domain.schema import DEFAULT_HEALTHY_CYCLE_LIMIT, DEFAULT_RANDOM_STATE, SENSOR_COLUMNS, SETTING_COLUMNS
 
 
@@ -61,12 +62,12 @@ class MultivariateResidualMonitor:
         return z / vs.engine_z_scale_ if self.engine_offset else z
 
     def offset_uncovered_pct(self, frame: pd.DataFrame) -> float:
-        """% of monitored rows with no offset (fewer than 3 rows in the window)."""
+        """% of monitored rows with no offset (fewer than MIN_OFFSET_ROWS rows in the window)."""
         w = self._offset_w()
         win = frame.loc[frame["cycle"] <= w].groupby(["unit_id", "regime_id"]).size()
         mon = frame.loc[frame["cycle"] > self.healthy_cycle_limit]
         idx = pd.MultiIndex.from_arrays([mon["unit_id"].to_numpy(), mon["regime_id"].to_numpy()])
-        return float(100 * (win.reindex(idx).fillna(0).to_numpy() < 3).mean()) if len(mon) else float("nan")
+        return float(100 * (win.reindex(idx).fillna(0).to_numpy() < MIN_OFFSET_ROWS).mean()) if len(mon) else float("nan")
 
     def _offset_w(self) -> int:
         return int(self.offset_window if self.offset_window is not None else self.healthy_cycle_limit)
@@ -77,7 +78,7 @@ class MultivariateResidualMonitor:
             return z
         df = pd.DataFrame({"unit_id": keys["unit_id"].to_numpy(), "regime_id": keys["regime_id"].to_numpy(), "cycle": keys["cycle"].to_numpy(), "z": np.asarray(z, dtype=float)})
         win = df.loc[df["cycle"] <= self._offset_w()].groupby(["unit_id", "regime_id"])["z"].agg(["mean", "size"])
-        off = win["mean"].where(win["size"] >= 3, 0.0)
+        off = win["mean"].where(win["size"] >= MIN_OFFSET_ROWS, 0.0)
         idx = pd.MultiIndex.from_arrays([df["unit_id"].to_numpy(), df["regime_id"].to_numpy()])
         return df["z"].to_numpy() - off.reindex(idx).fillna(0.0).to_numpy()
 
@@ -168,9 +169,9 @@ class MultivariateResidualMonitor:
                 starts = rng.integers(0, n - b + 1, size=-(-N // b))
                 idx = (starts[:, None] + np.arange(b)[None, :]).ravel()[:N]
                 z, r = Z[idx].copy(), R[idx]
-                for reg in np.unique(r[:W]):  # offset per regime over the first W cycles (at least 3 rows)
+                for reg in np.unique(r[:W]):  # offset per regime over the first W cycles (at least MIN_OFFSET_ROWS rows)
                     in_win = r[:W] == reg
-                    if in_win.sum() >= 3:
+                    if in_win.sum() >= MIN_OFFSET_ROWS:
                         z[r == reg] -= z[:W][in_win].mean(axis=0)
                 seqs.append(z)
         if not seqs:
@@ -206,12 +207,8 @@ class MultivariateResidualMonitor:
         for unit, eng in scored.groupby("unit_id"):
             cyc = eng["cycle"].to_numpy()
             b = eng["breach"].to_numpy(dtype=bool)
-            run, alarm = 0, None
-            for i in range(len(b)):
-                run = run + 1 if (b[i] and cyc[i] > H) else 0
-                if run >= k:
-                    alarm = int(cyc[i - k + 1])
-                    break
+            starts = persistent_alarm_starts(b & (cyc > H), k)
+            alarm = int(cyc[starts[0]]) if starts.size else None
             healthy = cyc <= H
             if self._out_of_window():
                 healthy = healthy & (cyc > self._offset_w())  # false alarms only outside the offset window
@@ -222,14 +219,4 @@ class MultivariateResidualMonitor:
                          "premature_alarm": bool(b[healthy].any()) if healthy.any() else False,
                          "detected": alarm is not None})
         per = pd.DataFrame(rows)
-        det = per.loc[per["detected"]]
-        summary = {
-            "total_engines": len(per),
-            "detection_rate_pct": float(per["detected"].mean() * 100),
-            "mean_lead_time_cycles": float(per["lead_time_cycles"].mean()),
-            "mean_lead_time_detected_cycles": float(det["lead_time_cycles"].mean()) if len(det) else 0.0,
-            "mean_healthy_false_alarm_pct": float(per["healthy_far"].mean() * 100),
-            "premature_alarm_pct": float(per["premature_alarm"].mean() * 100),
-            "n_sensors": len(self.virtual_),
-        }
-        return first, per, summary
+        return first, per, {**summarize_fleet(per), "n_sensors": len(self.virtual_)}

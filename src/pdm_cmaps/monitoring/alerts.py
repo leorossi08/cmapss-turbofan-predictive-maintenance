@@ -71,27 +71,7 @@ def build_alert_timeline(
     extra_alarms: dict[str, dict[int, int | None]] | None = None,
 ) -> pd.DataFrame:
     """True level and one level per strategy at each cycle."""
-    first_alarm_cycle = first_alarm_cycle or {}
-    parts = []
-    for unit_id, eng in frame.sort_values(["unit_id", "cycle"]).groupby("unit_id", sort=False):
-        eng = eng.copy()
-        alarm_cycle = first_alarm_cycle.get(int(unit_id))
-        eng["anomaly_active"] = _active(eng, alarm_cycle)
-        eng["level_true"] = policy.level_from_rul(eng["RUL_true"])
-        raw = {
-            "point": policy.level_from_rul(eng["RUL_pred"]),
-            "interval": policy.level_from_rul(eng["RUL_lower"]),
-        }
-        raw["interval+anomaly"] = _escalate(raw["interval"], eng["anomaly_active"].to_numpy(dtype=int))
-        for name, alarm_map in (extra_alarms or {}).items():
-            active = _active(eng, alarm_map.get(int(unit_id)))
-            eng[f"{name}_active"] = active
-            raw[f"interval+{name}"] = _escalate(raw["interval"], np.asarray(active, dtype=int))
-        # an anomaly only raises the level if the interval already shows risk (a lone early alarm creates no order)
-        for name, levels in raw.items():
-            eng[f"level_{name}"] = debounce(levels, policy.persistence)
-        parts.append(eng)
-    return pd.concat(parts, ignore_index=True)
+    return _strategy_timeline(frame, policy, first_alarm_cycle, extra_alarms, policy.level_from_rul)
 
 
 def apply_hysteresis_to_timeline(
@@ -102,24 +82,38 @@ def apply_hysteresis_to_timeline(
     band: float = 5.0,
 ) -> pd.DataFrame:
     """Criticality timeline with downward hysteresis on the interval-based strategies."""
+
+    def interval_levels(lower_bound: pd.Series) -> np.ndarray:
+        return levels_with_hysteresis(lower_bound.to_numpy(), policy, band=band)
+
+    return _strategy_timeline(frame, policy, first_alarm_cycle, extra_alarms, interval_levels)
+
+
+def _strategy_timeline(
+    frame: pd.DataFrame,
+    policy: CriticalityPolicy,
+    first_alarm_cycle: dict[int, int | None] | None,
+    extra_alarms: dict[str, dict[int, int | None]] | None,
+    interval_levels,
+) -> pd.DataFrame:
+    """Per-engine levels of every strategy; `interval_levels` maps the RUL lower bound to levels."""
     first_alarm_cycle = first_alarm_cycle or {}
     parts = []
     for unit_id, eng in frame.sort_values(["unit_id", "cycle"]).groupby("unit_id", sort=False):
         eng = eng.copy()
-        alarm_cycle = first_alarm_cycle.get(int(unit_id))
-        eng["anomaly_active"] = _active(eng, alarm_cycle)
+        eng["anomaly_active"] = _active(eng, first_alarm_cycle.get(int(unit_id)))
         eng["level_true"] = policy.level_from_rul(eng["RUL_true"])
-        raw_point = policy.level_from_rul(eng["RUL_pred"])
-        raw_int = levels_with_hysteresis(eng["RUL_lower"].to_numpy(), policy, band=band)
+        interval = interval_levels(eng["RUL_lower"])
+        # an anomaly only raises the level if the interval already shows risk (a lone early alarm creates no order)
         raw = {
-            "point": raw_point,
-            "interval": raw_int,
-            "interval+anomaly": _escalate(raw_int, eng["anomaly_active"].to_numpy(dtype=int)),
+            "point": policy.level_from_rul(eng["RUL_pred"]),
+            "interval": interval,
+            "interval+anomaly": _escalate(interval, eng["anomaly_active"].to_numpy(dtype=int)),
         }
         for name, alarm_map in (extra_alarms or {}).items():
             active = _active(eng, alarm_map.get(int(unit_id)))
             eng[f"{name}_active"] = active
-            raw[f"interval+{name}"] = _escalate(raw_int, np.asarray(active, dtype=int))
+            raw[f"interval+{name}"] = _escalate(interval, np.asarray(active, dtype=int))
         for name, levels in raw.items():
             eng[f"level_{name}"] = debounce(levels, policy.persistence)
         parts.append(eng)

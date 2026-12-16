@@ -9,6 +9,25 @@ from scipy import stats
 from pdm_cmaps.domain.schema import DEFAULT_HEALTHY_CYCLE_LIMIT
 
 
+def persistent_alarm_starts(breaches: np.ndarray, min_consecutive: int) -> np.ndarray:
+    """First position of every run of `min_consecutive` consecutive breaches."""
+    run_length = pd.Series(breaches).rolling(window=min_consecutive, min_periods=min_consecutive).sum().to_numpy()
+    return np.flatnonzero(run_length >= min_consecutive) - (min_consecutive - 1)
+
+
+def summarize_fleet(per_engine: pd.DataFrame) -> dict:
+    """Fleet-level detection figures from one row per engine."""
+    detected = per_engine.loc[per_engine["detected"]]
+    return {
+        "total_engines": len(per_engine),
+        "detection_rate_pct": float(per_engine["detected"].mean() * 100.0),
+        "mean_lead_time_cycles": float(per_engine["lead_time_cycles"].mean()),
+        "mean_lead_time_detected_cycles": float(detected["lead_time_cycles"].mean()) if not detected.empty else 0.0,
+        "mean_healthy_false_alarm_pct": float(per_engine["healthy_far"].mean() * 100.0),
+        "premature_alarm_pct": float(per_engine["premature_alarm"].mean() * 100.0),
+    }
+
+
 class StatisticalAnomalyDetector:
     """Calibrates the residual mean and std and summarizes each engine's EWMA alarms."""
 
@@ -116,23 +135,10 @@ class StatisticalAnomalyDetector:
         premature = bool(np.any(ewma_breaches[healthy_mask])) if healthy_mask.any() else False
 
         # Alarm only after H (cycle > H), with k consecutive cycles of persistence
-        if self.min_consecutive_breaches > 1:
-            online_breaches = breaches & monitoring_mask
-            consec = (
-                pd.Series(online_breaches)
-                .rolling(window=self.min_consecutive_breaches, min_periods=self.min_consecutive_breaches)
-                .sum()
-                .to_numpy()
-            )
-            sustained_ends = np.flatnonzero(consec >= self.min_consecutive_breaches)
-            online_alarms = sustained_ends - (self.min_consecutive_breaches - 1) if sustained_ends.size else np.array([], dtype=int)
-            persistent_mask = np.zeros(len(ewma), dtype=bool)
-            for end_idx in sustained_ends:
-                start_idx = max(0, end_idx - self.min_consecutive_breaches + 1)
-                persistent_mask[start_idx : end_idx + 1] = True
-        else:
-            online_alarms = np.flatnonzero(breaches & monitoring_mask)
-            persistent_mask = breaches & monitoring_mask
+        online_alarms = persistent_alarm_starts(breaches & monitoring_mask, self.min_consecutive_breaches)
+        persistent_mask = np.zeros(len(ewma), dtype=bool)
+        for start in online_alarms:
+            persistent_mask[start : start + self.min_consecutive_breaches] = True
 
         first_cycle = int(ordered.iloc[online_alarms[0]]["cycle"]) if online_alarms.size else None
         eol = int(ordered["cycle"].max())
@@ -165,14 +171,4 @@ class StatisticalAnomalyDetector:
             scored.append(engine_scores)
             summaries.append(summary)
         per_engine = pd.DataFrame(summaries)
-        detected_engines = per_engine.loc[per_engine["detected"]]
-        mean_lead_time_detected = float(detected_engines["lead_time_cycles"].mean()) if not detected_engines.empty else 0.0
-
-        return pd.concat(scored, ignore_index=True), per_engine, {
-            "total_engines": len(per_engine),
-            "detection_rate_pct": float(per_engine["detected"].mean() * 100.0),
-            "mean_lead_time_cycles": float(per_engine["lead_time_cycles"].mean()),
-            "mean_lead_time_detected_cycles": mean_lead_time_detected,
-            "mean_healthy_false_alarm_pct": float(per_engine["healthy_far"].mean() * 100.0),
-            "premature_alarm_pct": float(per_engine["premature_alarm"].mean() * 100.0),
-        }
+        return pd.concat(scored, ignore_index=True), per_engine, summarize_fleet(per_engine)

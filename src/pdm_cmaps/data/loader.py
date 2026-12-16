@@ -18,15 +18,11 @@ class CMapssLoader:
 
     def load(self, subset: str) -> pd.DataFrame:
         """Reads one training subset and checks its 26 columns."""
-        subset = subset.upper()
-        if subset not in SUBSETS:
-            raise ValueError(f"subset must be one of {', '.join(SUBSETS)}")
+        subset = self._check_subset(subset)
         path = self.data_dir / f"train_{subset}.txt"
         if not path.is_file():
             raise FileNotFoundError(f"Missing C-MAPSS input: {path}")
-        frame = pd.read_csv(path, sep=r"\s+", header=None, names=COLUMNS)
-        self.validate(frame, path)
-        return frame.sort_values(["unit_id", "cycle"]).reset_index(drop=True)
+        return self._read_trajectories(path)
 
     def load_all(self) -> dict[str, pd.DataFrame]:
         """Reads FD001 to FD004 with the same validation."""
@@ -34,9 +30,7 @@ class CMapssLoader:
 
     def load_test(self, subset: str) -> tuple[pd.DataFrame, pd.Series]:
         """Reads the test set and the official final RUL."""
-        subset = subset.upper()
-        if subset not in SUBSETS:
-            raise ValueError(f"subset must be one of {', '.join(SUBSETS)}")
+        subset = self._check_subset(subset)
         test_path = self.data_dir / f"test_{subset}.txt"
         rul_path = self.data_dir / f"RUL_{subset}.txt"
         if not test_path.is_file():
@@ -44,9 +38,7 @@ class CMapssLoader:
         if not rul_path.is_file():
             raise FileNotFoundError(f"Missing true RUL vector: {rul_path}")
 
-        test_frame = pd.read_csv(test_path, sep=r"\s+", header=None, names=COLUMNS)
-        self.validate(test_frame, test_path)
-        test_frame = test_frame.sort_values(["unit_id", "cycle"]).reset_index(drop=True)
+        test_frame = self._read_trajectories(test_path)
 
         rul_series = pd.read_csv(rul_path, sep=r"\s+", header=None).iloc[:, 0].astype(float)
         n_test_engines = test_frame["unit_id"].nunique()
@@ -56,6 +48,18 @@ class CMapssLoader:
                 f"but {rul_path.name} has {len(rul_series)} RUL values."
             )
         return test_frame, rul_series
+
+    @staticmethod
+    def _check_subset(subset: str) -> str:
+        subset = subset.upper()
+        if subset not in SUBSETS:
+            raise ValueError(f"subset must be one of {', '.join(SUBSETS)}")
+        return subset
+
+    def _read_trajectories(self, path: Path) -> pd.DataFrame:
+        frame = pd.read_csv(path, sep=r"\s+", header=None, names=COLUMNS)
+        self.validate(frame, path)
+        return frame.sort_values(["unit_id", "cycle"]).reset_index(drop=True)
 
     @staticmethod
     def validate(frame: pd.DataFrame, source: Path | None = None) -> None:

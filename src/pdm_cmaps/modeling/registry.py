@@ -16,6 +16,13 @@ from pdm_cmaps.domain.schema import DEFAULT_RANDOM_STATE
 from pdm_cmaps.modeling.gbdt import XGBoostNasaRegressor
 
 
+def _pop_tree_size(kwargs: dict) -> tuple[int, int]:
+    """Number of trees and depth, also accepted as `iterations` and `depth`."""
+    n_estimators = kwargs.pop("n_estimators", kwargs.pop("iterations", 80))
+    max_depth = kwargs.pop("max_depth", kwargs.pop("depth", 6))
+    return n_estimators, max_depth
+
+
 def get_model(name: str, random_state: int = 42, **kwargs):
     """Builds a fresh estimator by name (models used by the final method and monograph)."""
     key = name.lower().replace(" ", "_").replace("-", "_")
@@ -30,8 +37,7 @@ def get_model(name: str, random_state: int = 42, **kwargs):
         )
     if key in {"xgboost", "xgb"}:
         from xgboost import XGBRegressor
-        n_estimators = kwargs.pop("n_estimators", kwargs.pop("iterations", 80))
-        max_depth = kwargs.pop("max_depth", kwargs.pop("depth", 6))
+        n_estimators, max_depth = _pop_tree_size(kwargs)
         return XGBRegressor(
             n_estimators=n_estimators,
             max_depth=max_depth,
@@ -41,8 +47,7 @@ def get_model(name: str, random_state: int = 42, **kwargs):
             **kwargs,
         )
     if key in {"xgboost_nasa_loss", "xgboost_nasa", "xgb_nasa"}:
-        n_estimators = kwargs.pop("n_estimators", kwargs.pop("iterations", 80))
-        max_depth = kwargs.pop("max_depth", kwargs.pop("depth", 6))
+        n_estimators, max_depth = _pop_tree_size(kwargs)
         return XGBoostNasaRegressor(
             n_estimators=n_estimators,
             max_depth=max_depth,
@@ -53,8 +58,7 @@ def get_model(name: str, random_state: int = 42, **kwargs):
         )
     if key in {"lightgbm", "lgb", "lgbm"}:
         from lightgbm import LGBMRegressor
-        n_estimators = kwargs.pop("n_estimators", kwargs.pop("iterations", 80))
-        max_depth = kwargs.pop("max_depth", kwargs.pop("depth", 6))
+        n_estimators, max_depth = _pop_tree_size(kwargs)
         return LGBMRegressor(
             n_estimators=n_estimators,
             max_depth=max_depth,
