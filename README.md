@@ -4,7 +4,7 @@ Predictive maintenance on NASA C-MAPSS turbofans corresponding to the final mono
 
 This branch (`main`) keeps **only the final method**: regime decoupling, regime-conditioned virtual sensor, EWMA/MEWMA detection with per-engine offset correction, tuned XGBoost RUL with Conformalized Quantile Regression (CQR), and criticality alerts with 5-cycle downward hysteresis.
 
-The complete research archive (blind fault injection, bootstrap tests, Optuna hyperparameter search, 10-model RUL benchmark including PyTorch networks, Appendix C studies, and historical figure scripts) is archived privately outside this public release. The mapping of all 15 figures in the final monograph is in [`figuras/MANIFESTO.md`](figuras/MANIFESTO.md).
+Blind fault injection and the engine-level bootstrap of Section 4.5 are included (see *Reproducing the detector comparison* below). The rest of the research archive (Optuna hyperparameter search, 10-model RUL benchmark including PyTorch networks, Appendix C studies, and historical figure scripts) is archived outside this public release. The mapping of all 15 figures in the final monograph is in [`figuras/MANIFESTO.md`](figuras/MANIFESTO.md).
 
 ## The method in 5 steps
 
@@ -48,6 +48,21 @@ uv pip install --python .venv/bin/python -e ".[dev]"
 
 Generated tables and PNG figures appear in `results/final_method/fd001/` (or `fd004/` when running `--subset FD004`).
 
+## Reproducing the detector comparison (Section 4.5, Appendix A.2)
+
+Blind fault injection with a sealed answer key, detectors compared at the same false-alarm rate (0.2 per 100 cycles), and the engine-level bootstrap (4000 replicates, 95% interval, paired differences, Holm correction).
+
+```bash
+# 1) inject faults and store the alarms of every detector (one run = subset + seed)
+python -m pdm_cmaps.experiments.injecao.poder_bootstrap collect --subsets FD004 --seeds 42 7 123 --jobs 3
+# 2) bootstrap over the receiving engines (reads the stored alarms, trains nothing)
+python -m pdm_cmaps.experiments.injecao.poder_bootstrap analyse
+```
+
+Outputs: `results/injecao_deteccao_ic/principal/poder_ic.csv` (power with interval) and `contrastes_ic.csv` (paired differences, bootstrap p and Holm-adjusted p).
+
+Where things live: `analysis/bootstrap.py` is the statistical core (resampling, threshold re-matching, intervals, contrasts, Holm) and works on arrays of alarms; `experiments/injecao/` holds the injection (`fault_injection.py`), the detectors on the blind series (`fault_detection_study.py`) and the driver (`poder_bootstrap.py`). Frozen constants are in `protocol.py` (`FAR_BUDGET`, `N_BOOTSTRAP`, `SEED_BOOTSTRAP`, `CI_LEVEL`). On FD001 and FD003 (seeds 42 and 7) this code gives the same alarms and the same tables as the research archive. The RUL-model transplant stage of `fault_injection.py` needs the archive's model pool and is skipped here.
+
 ## Layout
 
 ```
@@ -60,6 +75,8 @@ src/pdm_cmaps/
   modeling/    tabular model factory (Ridge, Extra Trees, XGBoost, XGBoost NASA, LightGBM) and grouped OOF
   monitoring/  CQR and split-conformal intervals, hysteresis, criticality, cost, reports, monitoring layer
   reporting/   matplotlib style and monitoring-layer figures
+  analysis/    engine-level bootstrap, paired contrasts and Holm correction
+  experiments/ blind fault injection and the detector-comparison driver (injecao/)
 tests/         layer architecture (AST), domain, real data, detection, modeling, monitoring, reporting
 data/CMaps/    raw NASA C-MAPSS files (FD001–FD004)
 figuras/       MANIFESTO.md mapping the 15 figures of the final monograph

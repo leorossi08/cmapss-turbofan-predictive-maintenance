@@ -98,7 +98,7 @@ def point_power(runs: list[EngineRun], budget: float = FAR_BUDGET) -> dict[str, 
 def bootstrap_power(
     runs: list[EngineRun],
     n_boot: int = N_BOOTSTRAP,
-    seed: int = SEED_BOOTSTRAP,
+    seed: int | np.random.Generator = SEED_BOOTSTRAP,
     budget: float = FAR_BUDGET,
 ) -> tuple[list[str], np.ndarray]:
     """Bootstrap replicates of the mean power over the seeds.
@@ -106,9 +106,12 @@ def bootstrap_power(
     Returns the detector names and an array ``(n_boot, n_detectors, n_groups)``. The seeds are resampled
     independently (each has its own recipients); inside a replicate every detector sees the same weights, which
     is what makes the differences between detectors paired.
+
+    ``seed`` may be an integer or an existing ``numpy`` generator; passing one generator through several calls
+    (one per subset) gives one continuous random stream.
     """
     names = _check_runs(runs)
-    rng = np.random.default_rng(seed)
+    rng = seed if isinstance(seed, np.random.Generator) else np.random.default_rng(seed)
     boot = np.full((n_boot, len(names), runs[0].n_groups), np.nan)
     for b in range(n_boot):
         per_seed = []
