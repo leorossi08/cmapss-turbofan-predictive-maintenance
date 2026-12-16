@@ -8,10 +8,11 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 from matplotlib.lines import Line2D
+from matplotlib.ticker import FuncFormatter
 from matplotlib.patches import Patch, Rectangle
 
 from pdm_cmaps.reporting._plot_utils import save_figure
-from pdm_cmaps.reporting.viz_style import INK, INK_2, LEVEL_LABELS, LINE_W, MARKER_PT, MUTED, SERIES, STATUS, SURFACE, apply_style, ring_marker_kwargs, style_axes
+from pdm_cmaps.reporting.viz_style import INK, INK_2, LEVEL_LABELS, LEVEL_NAMES_PT, LINE_W, MARKER_PT, MUTED, SERIES, STATUS, SURFACE, apply_style, ring_marker_kwargs, style_axes
 
 apply_style()
 
@@ -99,8 +100,13 @@ def plot_residual_control_chart(trace: pd.DataFrame, unit_id: int, first_alarm_c
 
 # --- RUL with uncertainty and criticality ---
 
-def plot_rul_trajectories(timeline: pd.DataFrame, unit_ids: list[int], path: Path, strategy: str = "interval", alpha: float = 0.10):
-    """True vs predicted RUL with the conformal interval and the criticality level in the background."""
+def plot_rul_trajectories(timeline: pd.DataFrame, unit_ids: list[int], path: Path, strategy: str = "interval", alpha: float = 0.10, lang: str = "en"):
+    """True vs predicted RUL with the conformal interval and the criticality level in the background.
+
+    `lang="pt"` draws the labels of the Portuguese monograph figure.
+    """
+    pt = lang == "pt"
+    level_names = LEVEL_NAMES_PT if pt else LEVEL_LABELS
     n = len(unit_ids)
     cols = 2
     rows = int(np.ceil(n / cols))
@@ -119,14 +125,14 @@ def plot_rul_trajectories(timeline: pd.DataFrame, unit_ids: list[int], path: Pat
             ax.add_patch(Rectangle((c[s_i] - 0.5, strip_lo), c[e_i] - c[s_i] + 1, strip_hi - strip_lo,
                                    facecolor=STATUS[lvl], edgecolor=SURFACE, linewidth=1.5, clip_on=False))
             if (c[e_i] - c[s_i] + 1) / span >= 0.14:  # name only where it fits
-                ax.text((c[s_i] + c[e_i]) / 2, (strip_lo + strip_hi) / 2, LEVEL_LABELS[lvl], ha="center", va="center",
+                ax.text((c[s_i] + c[e_i]) / 2, (strip_lo + strip_hi) / 2, level_names[lvl], ha="center", va="center",
                         color="#ffffff" if lvl in (0, 3) else INK, fontsize=8)
         ax.set_ylim(0, ymax)
         ax.set_yticks([0, 25, 50, 75, 100, 125])
-        ax.set_title(f"Asset {unit}")
-        ax.set_xlabel("Cycle")
+        ax.set_title(f"Ativo {unit}" if pt else f"Asset {unit}")
+        ax.set_xlabel("Ciclo" if pt else "Cycle")
     for ax in axes[:, 0]:
-        ax.set_ylabel("RUL (cycles)")
+        ax.set_ylabel("RUL (ciclos)" if pt else "RUL (cycles)")
     for ax in axes.ravel()[n:]:
         ax.axis("off")
     handles = [
@@ -134,9 +140,11 @@ def plot_rul_trajectories(timeline: pd.DataFrame, unit_ids: list[int], path: Pat
         Patch(color=SERIES[1], alpha=0.30),
         *[Patch(color=STATUS[i]) for i in range(4)],
     ]
-    labels = ["True RUL", "Predicted RUL", f"{int(round((1 - alpha) * 100))}% interval", *[f"Level {name}" for name in LEVEL_LABELS]]
+    pct = int(round((1 - alpha) * 100))
+    labels = (["RUL real", "RUL prevista", f"Intervalo de {pct}%", *[f"Nível {name}" for name in level_names]] if pt
+              else ["True RUL", "Predicted RUL", f"{pct}% interval", *[f"Level {name}" for name in level_names]])
     fig.legend(handles, labels, loc="lower center", ncol=4, bbox_to_anchor=(0.5, -0.01))
-    fig.suptitle("RUL with uncertainty and criticality level over life (holdout engines)", x=0.01, ha="left", fontsize=12, fontweight="semibold")
+    fig.suptitle("RUL com incerteza e nível de criticidade ao longo da vida (motores do holdout)" if pt else "RUL with uncertainty and criticality level over life (holdout engines)", x=0.01, ha="left", fontsize=12, fontweight="semibold")
     fig.tight_layout(rect=(0, 0.09, 1, 0.95))
     return save_figure(fig, path)
 
@@ -210,6 +218,28 @@ def plot_strategy_tradeoff_repeated(strat: pd.DataFrame, path: Path, policy: str
     fig.legend(_strategy_handles(), [STRATEGY_LABEL[s] for s in STRATEGY_ORDER], loc="lower center", ncol=3, bbox_to_anchor=(0.5, 0.0))
     fig.suptitle(f"Strategy trade-off (mean ± std across seeds; {_policy_label(policy)} cycles)", x=0.01, ha="left", fontsize=12, fontweight="semibold")
     fig.tight_layout(rect=(0, 0.10, 1, 0.94))
+    return save_figure(fig, path)
+
+
+# --- Comparação de modelos ---
+
+def plot_model_ci(boot: pd.DataFrame, path: Path, metric: str = "R2"):
+    """Modelos ordenados pelo valor, com IC 95% por bootstrap de motores."""
+    d = boot.sort_values(f"{metric}_Observed").reset_index(drop=True)
+    fig, ax = plt.subplots(figsize=(8, 0.33 * len(d) + 1.9))
+    style_axes(ax, "x")
+    y = np.arange(len(d))
+    obs = d[f"{metric}_Observed"].to_numpy()
+    lo, hi = d[f"{metric}_CI_Lower"].to_numpy(), d[f"{metric}_CI_Upper"].to_numpy()
+    ax.hlines(y, lo, hi, color=SERIES[0], lw=LINE_W, alpha=0.5)
+    ax.plot(obs, y, marker="o", **ring_marker_kwargs(SERIES[0]))
+    ax.set_yticks(y, d["Model"], color=INK_2)
+    best = len(d) - 1
+    ax.annotate(f"{obs[best]:.3f}".replace(".", ","), (hi[best], best), xytext=(8, 0), textcoords="offset points", va="center", color=INK, fontsize=9)
+    ax.xaxis.set_major_formatter(FuncFormatter(lambda x, _: f"{x:.2f}".replace(".", ",")))
+    ax.set_xlabel(f"{metric.replace('R2', 'R²')} nos motores do holdout 75/25 (IC 95%, bootstrap por motor)")
+    ax.set_title("Modelos de RUL: intervalos marginais sobrepostos exigem teste pareado")
+    fig.tight_layout()
     return save_figure(fig, path)
 
 
