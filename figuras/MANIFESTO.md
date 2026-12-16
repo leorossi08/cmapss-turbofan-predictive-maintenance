@@ -4,9 +4,9 @@ Mapeamento das **15 figuras** da versão final da monografia ([`cmapss-turbofan-
 
 ## Figuras de dados (7)
 
-Geradas a partir dos dados C-MAPSS e das tabelas/rodadas do estudo completo (mantido em arquivo privado separado, ponto de entrada `figuras/gerar.py`).
+Geradas por `python figuras/gerar.py` (saída em `figuras/saida/`) a partir dos dados C-MAPSS e das tabelas e rodadas versionadas em `tcc-writing/tables/` e `results/`. `python figuras/gerar.py --lista` mostra todas as figuras disponíveis. A numeração de `gerar.py` é a da versão longa da monografia, diferente da numeração desta tabela, por isso a coluna "Arquivo no PDF" é a chave entre os dois.
 
-| Figura | Seção | Arquivo no PDF | Origem / Script (estudo completo) |
+| Figura | Seção | Arquivo no PDF | Origem / Script  |
 |---|---|---|---|
 | 1.1 | Cap. 1 | `F24_bruto_vs_residuo.png` | `figuras/novas.py` (T50 bruto vs. resíduo do sensor virtual, motor 88 do FD004) |
 | 5.1 | Seção 5.2–5.3 | `F23_decomposicao_ganho.png` | `figuras/consistencia.py` (decomposição do ganho da MEWMA: bruto, média do regime, Extra Trees) |

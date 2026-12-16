@@ -4,7 +4,7 @@ Predictive maintenance on NASA C-MAPSS turbofans corresponding to the final mono
 
 This branch (`main`) keeps **only the final method**: regime decoupling, regime-conditioned virtual sensor, EWMA/MEWMA detection with per-engine offset correction, tuned XGBoost RUL with Conformalized Quantile Regression (CQR), and criticality alerts with 5-cycle downward hysteresis.
 
-Blind fault injection and the engine-level bootstrap of Section 4.5 are included (see *Reproducing the detector comparison* below). The rest of the research archive (Optuna hyperparameter search, 10-model RUL benchmark including PyTorch networks, Appendix C studies, and historical figure scripts) is archived outside this public release. The mapping of all 15 figures in the final monograph is in [`figuras/MANIFESTO.md`](figuras/MANIFESTO.md).
+Blind fault injection and the engine-level bootstrap of Section 4.5 are included (see *Reproducing the detector comparison* below). The monograph's data figures (`python figuras/gerar.py`) and the CSVs behind its tables (`tcc-writing/tables/`, [`TABELAS.md`](TABELAS.md)) are included. The rest of the research (Optuna hyperparameter search, 10-model RUL benchmark including PyTorch networks, Appendix C studies, RUL transplant stage) lives on the `full-study` branch of [`cmapss-turbofan-predictive-maintenance-archive`](https://github.com/leorossi08/cmapss-turbofan-predictive-maintenance-archive). The mapping of all 15 figures in the final monograph is in [`figuras/MANIFESTO.md`](figuras/MANIFESTO.md).
 
 ## The method in 5 steps
 
@@ -63,6 +63,16 @@ Outputs: `results/injecao_deteccao_ic/principal/poder_ic.csv` (power with interv
 
 Where things live: `analysis/bootstrap.py` is the statistical core (resampling, threshold re-matching, intervals, contrasts, Holm) and works on arrays of alarms; `experiments/injecao/` holds the injection (`fault_injection.py`), the detectors on the blind series (`fault_detection_study.py`) and the driver (`poder_bootstrap.py`). Frozen constants are in `protocol.py` (`FAR_BUDGET`, `N_BOOTSTRAP`, `SEED_BOOTSTRAP`, `CI_LEVEL`). On FD001 and FD003 (seeds 42 and 7) this code gives the same alarms and the same tables as the research archive. The RUL-model transplant stage of `fault_injection.py` needs the archive's model pool and is skipped here.
 
+## Reproducing the monograph figures
+
+```bash
+python figuras/gerar.py --lista   # figure -> file -> script
+python figuras/gerar.py 5.17      # one figure
+python figuras/gerar.py --todas   # all 24 (~1 min, output in figuras/saida/)
+```
+
+No PyTorch needed: the inputs are versioned CSVs (`tcc-writing/tables/`, `results/`) plus the raw C-MAPSS data. Matplotlib font rendering may differ slightly from the PDF.
+
 ## Layout
 
 ```
@@ -79,5 +89,7 @@ src/pdm_cmaps/
   experiments/ blind fault injection and the detector-comparison driver (injecao/)
 tests/         layer architecture (AST), domain, real data, detection, modeling, monitoring, reporting
 data/CMaps/    raw NASA C-MAPSS files (FD001–FD004)
-figuras/       MANIFESTO.md mapping the 15 figures of the final monograph
+figuras/       MANIFESTO.md (the 15 figures of the final monograph) and gerar.py + scripts for the data figures
+tcc-writing/   tables/: CSVs behind the monograph tables (see TABELAS.md)
+results/       only a small versioned slice (inputs of the figures); the rest is generated and ignored
 ```
