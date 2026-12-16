@@ -18,6 +18,12 @@ MEWMA_ALPHA = 0.0027  # nominal level of the T² limit
 PERSISTENCE_K = 2  # consecutive cycles above the limit to raise an alarm
 MEWMA_CALIBRATION_NATIVE = "synthetic"  # T² limit from synthetic healthy series (passed in monitoring/layer.py)
 
+# --- Detector comparison (Section 4.5, Appendix A.2) ---
+FAR_BUDGET = 0.2  # false alarms per 100 monitored cycles used to equalise detectors (evaluation only)
+N_BOOTSTRAP = 4000  # bootstrap replicates over the receiving engines (2000 in the sampled-fault studies)
+SEED_BOOTSTRAP = 20261118  # seed of the bootstrap resampling (reproducibility)
+CI_LEVEL = 95.0  # percentile interval of the bootstrap distribution
+
 # --- Conformal intervals and alerting (Section 4.3, Appendix A.2 & A.3) ---
 CONFORMAL_ALPHA = 0.10  # 90% nominal conformal intervals (CQR quantiles 0.05 and 0.95)
 HYSTERESIS_BAND = 5.0  # downward hysteresis band (cycles)
