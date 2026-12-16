@@ -11,5 +11,9 @@ xgboost==3.4.1
 lightgbm==4.7.0
 joblib==1.6.0
 
+# Optional, for the RUL benchmark (pip install -e ".[benchmark]"); CPU build: pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+# torch==2.15.0
+# catboost==1.2.10
+
 # Tests
 pytest==9.2.0

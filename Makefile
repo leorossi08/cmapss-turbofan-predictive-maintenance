@@ -1,7 +1,7 @@
 # Shortcuts for the common tasks. `make help` lists the targets.
 PY ?= $(if $(wildcard .venv/bin/python),.venv/bin/python,python3)
 
-.PHONY: help install test run
+.PHONY: help install test run benchmark
 
 help:        ## list the targets
 	@grep -E '^[a-z]+:.*##' $(MAKEFILE_LIST) | sed 's/:.*## /\t/'
@@ -14,3 +14,6 @@ test:        ## run the test suite
 
 run:         ## run the final method on one subset: make run SUBSET=FD004
 	$(PY) -m pdm_cmaps --subset $(or $(SUBSET),FD004)
+
+benchmark:   ## RUL benchmark with the chosen hyperparameters (needs .[benchmark]): make benchmark SUBSET=FD004
+	$(PY) -m pdm_cmaps.experiments.rul.benchmark_oficial_completo --part tuned --subsets $(or $(SUBSET),FD004) --output-dir results/benchmark_oficial_tuned

@@ -15,6 +15,9 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest==9.2.0"]
+# RUL benchmark of the monograph (Tables 5.2 to 5.4) and the RUL transplant of the blind injection.
+# On CPU-only machines install torch first: pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+benchmark = ["torch==2.15.0", "catboost==1.2.10"]
 
 [project.scripts]
 pdm-cmaps = "pdm_cmaps.__main__:main"
