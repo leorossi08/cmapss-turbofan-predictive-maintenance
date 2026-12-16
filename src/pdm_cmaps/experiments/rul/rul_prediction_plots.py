@@ -99,7 +99,6 @@ def _engine_figure(eng: pd.DataFrame, model: str, subset: str, unit: int, events
 NOMES_PT = {
     "XGBoost (NASA Loss)": "XGBoost (perda NASA)",
     "Support Vector Machine (SVM)": "SVM linear",
-    "MiniRocket + RidgeCV": "MiniRocket + Ridge",
     "PyTorch RNN (LSTM)": "LSTM (PyTorch)",
     "PyTorch CNN": "CNN (PyTorch)",
     "PyTorch Transformer": "Transformer (PyTorch)",

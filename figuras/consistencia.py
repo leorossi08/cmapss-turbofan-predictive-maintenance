@@ -113,7 +113,7 @@ def criticidade() -> None:
 
 RES = ROOT / "results"
 NOMES_MODELOS = {"PyTorch CNN": "CNN", "PyTorch RNN (LSTM)": "LSTM", "PyTorch Transformer": "Transformer", "XGBoost (NASA Loss)": "XGBoost (perda NASA)",
-                 "Support Vector Machine (SVM)": "SVM linear", "MiniRocket + RidgeCV": "MiniRocket + Ridge", "Random Forest": "Random forest"}
+                 "Support Vector Machine (SVM)": "SVM linear", "Random Forest": "Random forest"}
 
 
 def vocabulario() -> None:
