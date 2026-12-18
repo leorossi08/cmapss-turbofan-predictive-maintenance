@@ -37,8 +37,8 @@ def test_manifest_figures_are_all_generated_by_gerar():
 def test_versioned_inputs_of_the_figures_exist():
     for rel in (
         "tcc-writing/tables/margin_check_point_thresholds_raw.csv",
-        "results/maintenance_guide_fd004/tables/rul_holdout_predictions.csv",
-        "results/maintenance_guide_fd004/tables/alert_timeline.csv",
+        "results/maintenance_guide_fd004/tables/virtual_sensor_residuals_t50_h50.csv",
+        "results/maintenance_guide_fd004/tables/envelope_scored_trace_h50.csv",
         "results/estudos_complementares/exp_a_trajetorias_seed42.csv",
     ):
         assert (ROOT / rel).is_file(), rel
@@ -53,6 +53,6 @@ def test_figure_scripts_do_not_need_torch():
 
 @pytest.mark.slow
 def test_gerar_one_figure_end_to_end():
-    out = subprocess.run([sys.executable, str(FIG / "gerar.py"), "5.1"], capture_output=True, text=True, cwd=ROOT)
+    out = subprocess.run([sys.executable, str(FIG / "gerar.py"), "1.1"], capture_output=True, text=True, cwd=ROOT)
     assert out.returncode == 0, out.stderr[-500:]
-    assert (FIG / "saida" / "F02_kmeans_regimes.png").is_file()
+    assert (FIG / "saida" / "F24_bruto_vs_residuo.png").is_file()

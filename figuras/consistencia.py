@@ -28,24 +28,11 @@ from pdm_cmaps.reporting import viz_style as vs  # noqa: E402
 HERE = Path(__file__).resolve().parent
 FIG, TAB = HERE / "saida", ROOT / "tcc-writing" / "tables"
 SUBSETS = ("FD001", "FD002", "FD003", "FD004")
-POLICY = "critical<=15"
 # (rótulo como na tabela de custo, marcador, cor, vazado)
-STRATEGIES = {
-    "point": ("Previsão pontual", "o", vs.SERIES[0], False),
-    "interval": ("Limite inferior", "s", vs.SERIES[1], False),
-    "interval+anomaly": ("Limite inferior + T50", "s", vs.SERIES[2], True),
-    "interval+anomaly_mv": ("Limite inferior + MEWMA", "D", "#52514e", False),
-}
 
 
 H, BUDGET = 25, 0.2
 DESC = {"FD001": "1 regime\n1 modo de falha", "FD002": "6 regimes\n1 modo de falha", "FD003": "1 regime\n2 modos de falha", "FD004": "6 regimes\n2 modos de falha"}
-
-
-
-
-
-
 
 
 def decomposicao() -> None:
@@ -76,110 +63,12 @@ def decomposicao() -> None:
     plt.close(fig)
 
 
-def criticidade() -> None:
-    d = pd.read_csv(TAB / "monitoring_repeated_summary.csv")
-    d = d[d["Policy"] == POLICY]
-    vs.apply_style()
-    # grade 2 x 2: na largura da página, quatro painéis lado a lado ficavam pequenos demais para ler
-    fig, axes = plt.subplots(2, 2, figsize=(9.5, 7.4), sharex=True, sharey=True)
-    axes = axes.flatten()
-    for ax, sub in zip(axes, SUBSETS):
-        vs.style_axes(ax, grid="both")
-        for key in ("interval+anomaly", "interval+anomaly_mv", "point", "interval"):  # o vazado primeiro, para não esconder o cheio
-            _, mk, col, hollow = STRATEGIES[key]
-            r = d[(d["Subset"] == sub) & (d["Strategy"] == key)].iloc[0]
-            ax.errorbar(100 * r["False_alarm_rate_normal_mean"], 100 * r["Missed_critical_rate_mean"],
-                        xerr=100 * r["False_alarm_rate_normal_std"], yerr=100 * r["Missed_critical_rate_std"],
-                        fmt=mk, color=col, ecolor=col, elinewidth=1.4, capsize=3, markersize=14 if hollow else 9, clip_on=False,
-                        markerfacecolor=vs.SURFACE if hollow else col, markeredgecolor=col if hollow else vs.SURFACE, markeredgewidth=2.0)
-        ax.set_title(sub, fontsize=12, loc="left")
-        ax.tick_params(labelsize=10.5)
-    for ax in axes[2:]:
-        ax.set_xlabel("falsos alertas em ciclos normais (%)", fontsize=11)
-    for ax in axes[::2]:
-        ax.set_ylabel("críticos não alertados (%)", fontsize=11)
-    xtop = 100 * (d["False_alarm_rate_normal_mean"] + d["False_alarm_rate_normal_std"]).max()
-    ytop = 100 * (d["Missed_critical_rate_mean"] + d["Missed_critical_rate_std"]).max()
-    axes[0].set_xlim(-0.06 * xtop, 1.08 * xtop), axes[0].set_ylim(-0.08 * ytop, 1.08 * ytop)
-    handles = [Line2D([], [], ls="", marker=mk, markersize=11 if hollow else 9, markerfacecolor=vs.SURFACE if hollow else col,
-                      markeredgecolor=col if hollow else vs.SURFACE, markeredgewidth=2.0, label=lab) for lab, mk, col, hollow in STRATEGIES.values()]
-    fig.legend(handles=handles, loc="lower center", ncol=2, fontsize=11, frameon=False)
-    fig.suptitle("Compromisso das estratégias: mais perto do canto inferior esquerdo é melhor\n(média ± desvio entre sementes; crítico ≤ 15 ciclos)",
-                 fontsize=12.5, fontweight="bold", x=0.01, ha="left")
-    fig.tight_layout(rect=(0, 0.09, 1, 0.92))
-    fig.savefig(FIG / "F08_criticidade_tradeoff.png", dpi=170)
-    plt.close(fig)
-
-
 RES = ROOT / "results"
-NOMES_MODELOS = {"PyTorch CNN": "CNN", "PyTorch RNN (LSTM)": "LSTM", "PyTorch Transformer": "Transformer", "XGBoost (NASA Loss)": "XGBoost (perda NASA)",
-                 "Support Vector Machine (SVM)": "SVM linear", "Random Forest": "Random forest"}
-
-
-def vocabulario() -> None:
-    """F06 e F07 pelas funções do pacote, só com os rótulos no vocabulário do texto (nada muda em `src/`)."""
-    from pdm_cmaps.reporting import monitoring_figures as mf
-
-    vs.apply_style()
-    tabs = RES / "maintenance_guide_fd004" / "tables"
-    boot = pd.read_csv(tabs / "thesis_bootstrap_ci.csv")
-    boot["Model"] = boot["Model"].replace(NOMES_MODELOS)
-    boot = boot.nlargest(9, "R2_Observed")  # só os nove de maior R² (0,82 a 0,85); a legenda da monografia cita a faixa dos demais
-    mf.plot_model_ci(boot, FIG / "F06_comparacao_modelos_ic_fd004.png")
-
-    timeline = pd.read_csv(tabs / "alert_timeline.csv")
-    eol = timeline.groupby("unit_id")["cycle"].max().sort_values()
-    picks = list(dict.fromkeys(int(eol.index[int(q * (len(eol) - 1))]) for q in (0.1, 0.4, 0.7, 0.95)))  # mesma escolha de `monitoring.layer`
-    salvar = mf.save_figure
-
-    def _com_motor(fig, path):
-        for ax in fig.axes:
-            for loc in ("left", "center", "right"):
-                if ax.get_title(loc):
-                    t = ax.get_title(loc).replace("Ativo", "Motor")
-                    if "Motor " in t and "FD004" not in t:
-                        t = f"{t} (FD004)"
-                    ax.set_title(t, loc=loc, pad=11)  # logo acima da faixa de criticidade
-        if fig._suptitle is not None:
-            fig._suptitle.set_text("RUL com incerteza e nível de criticidade ao longo da vida (FD004, motores 178, 204, 224 e 174 do holdout)")
-        return salvar(fig, path)
-
-    mf.save_figure = _com_motor
-    try:
-        mf.plot_rul_trajectories(timeline, picks, FIG / "F07_trajetorias_intervalo_conformal.png", strategy="interval+anomaly", lang="pt")
-    finally:
-        mf.save_figure = salvar
 
 
 MODOS = {"exogenous": ("modo exógeno", vs.SERIES[0], "-"), "cross_sensor": ("modo entre sensores", vs.SERIES[1], "--")}
 CASOS = [("MEWMA", "processo", "MEWMA\nfalhas de processo"), ("MEWMA", "sensor", "MEWMA\nfalhas de sensor"), ("sensor afetado", "sensor", "Carta do sensor afetado\nfalhas de sensor")]
 ESTIMADORES = ("Extra Trees (padrão)", "LightGBM", "MLP", "Ridge")
-
-
-def ganho_ml() -> None:
-    """Ganho de poder de cada modelo sobre a média do regime, com IC 95 % (tabela `diferenca_vs_media_regime.csv`)."""
-    d = pd.read_csv(TAB / "diferenca_vs_media_regime.csv")
-    vs.apply_style()
-    fig, axes = plt.subplots(1, len(CASOS), figsize=(8.4, 4.0), sharex=True, sharey=True)
-    for ax, (chart, fam, titulo) in zip(axes, CASOS):
-        for k, (modo, (lab, col, _)) in enumerate(MODOS.items()):
-            g = d[(d["Chart"] == chart) & (d["family"] == fam) & (d["Mode"] == modo)].set_index("Estimator").loc[list(ESTIMADORES)]
-            y = [i + (k - 0.5) * 0.38 for i in range(len(ESTIMADORES))]
-            ax.barh(y, g["delta_pp"], height=0.34, color=col, label=lab, xerr=[g["delta_pp"] - g["ci_lo"], g["ci_hi"] - g["delta_pp"]],
-                    error_kw=dict(ecolor=vs.INK_2, elinewidth=1, capsize=2.5))
-        ax.axvline(0, color=vs.INK, lw=1)
-        ax.set_yticks(range(len(ESTIMADORES))), ax.set_yticklabels([e.replace(" (padrão)", "") for e in ESTIMADORES], fontsize=10)
-        ax.invert_yaxis(), ax.tick_params(axis="x", labelsize=9.5)
-        ax.set_title(titulo, fontsize=10, loc="left", fontweight="bold")
-        vs.style_axes(ax, grid="x")
-    fig.supxlabel("ganho de poder sobre a média do regime (pontos percentuais)", fontsize=9.5, y=0.075)
-    h, l = axes[0].get_legend_handles_labels()
-    fig.legend(h, l, loc="lower center", ncol=2, fontsize=10, frameon=False)
-    fig.tight_layout(rect=(0, 0.11, 1, 1.0))
-    fig.savefig(FIG / "F18_ganho_ml_vs_media_regime.png", dpi=200)
-    plt.close(fig)
-
-
 
 
 def conformal_ajustado() -> None:
@@ -248,9 +137,6 @@ def conformal_ajustado() -> None:
 
 
 if __name__ == "__main__":
-    vocabulario()
-    ganho_ml()
     decomposicao()
-    criticidade()
     conformal_ajustado()
     print("ok")

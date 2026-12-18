@@ -4,7 +4,9 @@ Predictive maintenance on NASA C-MAPSS turbofans corresponding to the final mono
 
 This branch (`main`) keeps **only the final method**: regime decoupling, regime-conditioned virtual sensor, EWMA/MEWMA detection with per-engine offset correction, tuned XGBoost RUL with Conformalized Quantile Regression (CQR), and criticality alerts with 5-cycle downward hysteresis.
 
-Blind fault injection and the engine-level bootstrap of Section 4.5 are included (see *Reproducing the detector comparison* below). The monograph's data figures (`python figuras/gerar.py`), the CSVs behind its tables (`tcc-writing/tables/`, [`TABELAS.md`](TABELAS.md)), the 10-model RUL benchmark with the chosen hyperparameters (optional PyTorch) and the RUL transplant stage of the blind injection are included. The Optuna hyperparameter search and the remaining exploratory studies live on the `full-study` branch of [`cmapss-turbofan-predictive-maintenance-archive`](https://github.com/leorossi08/cmapss-turbofan-predictive-maintenance-archive). The mapping of all 15 figures in the final monograph is in [`figuras/MANIFESTO.md`](figuras/MANIFESTO.md).
+This working tree is trimmed to what the 54-page defense deck shows; see [`TABELAS.md`](TABELAS.md) for the slide-to-data map.
+
+Blind fault injection and the engine-level bootstrap of Section 4.5 are included (see *Reproducing the detector comparison* below). 
 
 ## The method in 5 steps
 
@@ -80,15 +82,12 @@ The hyperparameter *search* (Optuna) is not part of this repository; only its re
 
 **What was checked.** FD001, seed 42, `--part tuned`: the 7 tabular models (Ridge, Random Forest, XGBoost, XGBoost NASA, LightGBM, CatBoost, MLP) reproduce the monograph's `tcc-writing/tables/rul_ajustado_metricas_por_semente.csv` exactly (RMSE equal to 6 decimals). The 3 PyTorch networks differ (e.g. LSTM RMSE 11.70 vs 12.67 on an Intel Xeon): their results are bit-for-bit repeatable on the same CPU, but the monograph's numbers were only repeated on AMD EPYC (check with `lscpu`).
 
-## Reproducing the monograph figures
+## Reproducing the figures shown in the slides
 
 ```bash
-python figuras/gerar.py --lista   # figure -> file -> script
-python figuras/gerar.py 5.17      # one figure
-python figuras/gerar.py --todas   # all 24 (~1 min, output in figuras/saida/)
+python figuras/gerar.py --lista   # figure -> file -> script (see figuras/MANIFESTO.md)
+python figuras/gerar.py --todas   # F12 needs the blind injection study to have run first
 ```
-
-No PyTorch needed: the inputs are versioned CSVs (`tcc-writing/tables/`, `results/`) plus the raw C-MAPSS data. Matplotlib font rendering may differ slightly from the PDF.
 
 ## Layout
 
@@ -108,7 +107,7 @@ src/pdm_cmaps/
   experiments/ blind fault injection and the detector-comparison driver (injecao/)
 tests/         layer architecture (AST), domain, real data, detection, modeling, monitoring, reporting
 data/CMaps/    raw NASA C-MAPSS files (FD001–FD004)
-figuras/       MANIFESTO.md (the 15 figures of the final monograph) and gerar.py + scripts for the data figures
-tcc-writing/   tables/: CSVs behind the monograph tables (see TABELAS.md)
+figuras/       MANIFESTO.md (the data figures in the slides) and gerar.py + scripts for the data figures
+tcc-writing/   tables/: CSVs behind the numbers in the slides (see TABELAS.md)
 results/       only a small versioned slice (inputs of the figures); the rest is generated and ignored
 ```
