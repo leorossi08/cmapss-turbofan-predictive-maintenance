@@ -116,6 +116,25 @@ def run(metodo: str, subset: str, seed: int) -> None:
     print(f"FIM {metodo} {subset} seed {seed}", flush=True)
 
 
+def regime_gain(par: pd.DataFrame) -> pd.DataFrame:
+    """Power of the MEWMA with regime minus without, paired by seed, at six reference faults (slide 29)."""
+    faults = ["degrau 0.05", "degrau 0.1", "rampa 0.1", "um_regime 0.1", "variancia 0.5", "vies_sensor 1.0"]
+    par = par.assign(falha=par["kind"] + " " + par["magnitude"].astype(float).astype(str))
+    wide = par[par.falha.isin(faults)].pivot_table(
+        index=["metodo", "falha", "Seed"], columns="Detector", values="power_pct"
+    )
+    wide = wide[["MEWMA (13 resíduos, com regime)", "MEWMA bruto (sem regime)"]]
+    wide.columns = ["com_regime", "sem_regime"]
+    wide["ganho"] = wide.com_regime - wide.sem_regime
+    out = wide.groupby(level=["metodo", "falha"]).agg(
+        com_regime=("com_regime", "mean"), sem_regime=("sem_regime", "mean"),
+        ganho_media=("ganho", "mean"), ganho_dp=("ganho", "std"),
+        positivas=("ganho", lambda g: f"{int((g > 0).sum())}/{len(g)}"),
+    )
+    order = pd.MultiIndex.from_product([["iid", "bloco", "bloco_cal"], faults], names=["metodo", "falha"])
+    return out.reindex(order).dropna(how="all").rename(columns={"positivas": "sementes_positivas"}).reset_index()
+
+
 def resumir() -> None:
     frames = []
     for metodo in ("iid", "bloco", "bloco_cal"):
@@ -132,6 +151,7 @@ def resumir() -> None:
     resumo["n_sementes"] = g.size().to_numpy()
     TABLES.mkdir(parents=True, exist_ok=True)
     resumo.to_csv(TABLES / "teste_bloco_injecao_resumo.csv", index=False)
+    regime_gain(par).to_csv(TABLES / "teste_bloco_ganho_regime.csv", index=False)
     par.to_csv(TABLES / "teste_bloco_injecao_por_semente.csv", index=False)
     print(resumo.to_string(), flush=True)
 
