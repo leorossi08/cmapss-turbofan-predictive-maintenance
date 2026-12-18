@@ -95,7 +95,7 @@ python -m pdm_cmaps.experiments.rul.official_benchmark --part tuned --subsets FD
 
 The hyperparameter *search* (Optuna) is optional (`pip install -e ".[search]"`, then `python -m pdm_cmaps.experiments.rul.hyperparameter_search`); the default run only uses its stored result, since a new search may choose other values. MiniRocket is not used in the monograph and is not included.
 
-**What was checked.** FD001, seed 42, `--part tuned`: the 7 tabular models (Ridge, Random Forest, XGBoost, XGBoost NASA, LightGBM, CatBoost, MLP) reproduce the monograph's `tables/rul_ajustado_metricas_por_semente.csv` exactly (RMSE equal to 6 decimals). The 3 PyTorch networks differ (e.g. LSTM RMSE 11.70 vs 12.67 on an Intel Xeon): their results are bit-for-bit repeatable on the same CPU, but the monograph's numbers were only repeated on AMD EPYC (check with `lscpu`).
+**What was checked.** FD001, seed 42, `--part tuned`: the 7 tabular models (Ridge, Random Forest, XGBoost, XGBoost NASA, LightGBM, CatBoost, MLP) reproduce the monograph's `tables/rul_ajustado_metricas_por_semente.csv` exactly (RMSE equal to 6 decimals). The 3 PyTorch networks differ (e.g. LSTM RMSE 11.70 vs 12.67 on an Intel Xeon): they are not guaranteed to repeat: some rows rerun on AMD EPYC (check with `lscpu`) still differed by up to 0.9 cycle. `--device cuda` runs the tuned networks on a GPU, much faster, with differences usually below 2 cycles. Full comparison: `TABELAS.md`.
 
 ## Remaining tables
 
@@ -109,7 +109,7 @@ Runs `experiments/complementary/` (sensor changes, failure modes, original engin
 
 ```bash
 python figures/generate.py --lista   # figure -> file -> script (see figures/README.md)
-python figures/generate.py --todas   # F12 needs the blind injection study to have run first
+python figures/generate.py --todas   # needs the steps detection and complementary to have run first
 ```
 
 ## Layout
@@ -132,5 +132,5 @@ tests/           test suite
 data/CMaps/      raw NASA C-MAPSS files
 figures/         generate.py and one script per data figure
 tables/          CSVs behind the numbers of the slides (see TABELAS.md)
-results/         small versioned slice used by the figures; the rest is generated and ignored
+results/         generated and ignored (a small versioned slice is kept as a record; the figures do not read it)
 ```

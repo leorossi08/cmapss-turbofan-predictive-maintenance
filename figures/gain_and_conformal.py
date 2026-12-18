@@ -1,4 +1,4 @@
-"""Ganho de detecção por versão do sinal (F23) e intervalos conformais (F27), das tabelas e resultados versionados."""
+"""Ganho de detecção por versão do sinal (F23) e intervalos conformais (F27), do que a sua execução gerou em results/."""
 from __future__ import annotations
 
 import sys
@@ -18,7 +18,7 @@ from pdm_cmaps.experiments.injection import detection_study as fds  # noqa: E402
 from pdm_cmaps.reporting import viz_style as vs  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
-FIG, TAB = HERE / "output", ROOT / "tables"
+FIG, TAB = HERE / "output", ROOT / "results" / "tables"  # generated, not the versioned tables/
 SUBSETS = ("FD001", "FD002", "FD003", "FD004")
 # (rótulo como na tabela de custo, marcador, cor, vazado)
 
@@ -29,6 +29,9 @@ DESC = {"FD001": "1 regime\n1 modo de falha", "FD002": "6 regimes\n1 modo de fal
 
 def decomposicao() -> None:
     """Poder da MEWMA no degrau de 0,10 (o de 0,25 satura em 100 %) com três versões do sinal, com o deslocamento do motor em todos os detectores."""
+    missing = [f for f in ("pareado_far_resumo.csv", "decomposicao_regime_modelo.csv") if not (TAB / f).exists()]
+    if missing:
+        raise FileNotFoundError(f"faltam {missing} em {TAB}: rode antes python -m pdm_cmaps --steps detection complementary")
     par = pd.read_csv(TAB / "pareado_far_resumo.csv")
     dec = pd.read_csv(TAB / "decomposicao_regime_modelo.csv")
     sel = lambda d: d[(d["H"] == H) & (d["budget"] == BUDGET) & (d["kind"] == "degrau") & (d["magnitude"] == 0.10)]
@@ -67,9 +70,9 @@ def conformal_ajustado() -> None:
     """F27: compara Mondrian sobre LightGBM (dente de serra) vs XGBoost ajustado + CQR + histerese."""
     from matplotlib.patches import Patch, Rectangle
 
-    traj_path = RES / "rul_trajectories" / "exp_a_trajetorias_seed42.csv"
+    traj_path = RES / "complementary" / "exp_a_trajetorias_seed42.csv"
     if not traj_path.exists():
-        raise FileNotFoundError(f"F27 precisa de {traj_path} (Exp. A)")
+        raise FileNotFoundError(f"F27 precisa de {traj_path}: rode antes --steps complementary")
     d = pd.read_csv(traj_path)
     # Escolhe 2 motores representativos com forte efeito dente-de-serra no baseline
     ref = d[(d["Model"] == "LightGBM (ref.)") & (d["Conformal_method"] == "Mondrian 3 tercis")].copy()

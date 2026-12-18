@@ -17,10 +17,8 @@ from pdm_cmaps.domain.rul import compute_piecewise_rul, evaluate_rul_predictions
 from pdm_cmaps.domain.schema import DEFAULT_HEALTHY_CYCLE_LIMIT, DEFAULT_RUL_CAP, SETTING_COLUMNS
 from pdm_cmaps.experiments.rul.repeated_benchmark import _models, _prepare
 from pdm_cmaps.modeling.registry import get_benchmark_pool
-from pdm_cmaps.modeling.torch_models import PyTorchCNNModel, PyTorchRNNModel, PyTorchTransformerModel
 from pdm_cmaps.pipeline.extra_models import fit_predict
 
-NETS = {"PyTorch CNN": PyTorchCNNModel, "PyTorch RNN (LSTM)": PyTorchRNNModel, "PyTorch Transformer": PyTorchTransformerModel}
 EXTRA_CONFIGS = (("ref_w15", False, 15), ("global_w30", False, 30), ("regime_w15", True, 15), ("regime_w30", True, 30))  # ref_w15 repete a referência na mesma máquina
 BOOST_CONFIGS = (("regime_t10", (5, 10), True), ("regime_t30", (5, 10, 30), True), ("global_t30", (5, 10, 30), False))  # (nome, janelas, padroniza por regime?); global_t30 separa o efeito da janela do efeito do regime
 BOOST_MODELS = ("XGBoost", "LightGBM", "XGBoost (NASA Loss)")
@@ -47,7 +45,7 @@ def _last(pred: np.ndarray, units: np.ndarray) -> pd.Series:
     return pd.Series(np.asarray(pred, dtype=float)).groupby(units).last().sort_index()
 
 
-def run(subsets, seeds, part: str, out: Path, only=None, params_dir: Path | None = None) -> None:
+def run(subsets, seeds, part: str, out: Path, only=None, params_dir: Path | None = None, device: str = "cpu") -> None:
     out.mkdir(parents=True, exist_ok=True)
     path = out / "previsoes_oficial.csv"
     done = set()
@@ -68,13 +66,16 @@ def run(subsets, seeds, part: str, out: Path, only=None, params_dir: Path | None
                 jobs = [(name, "global_w15", kind, model, use_t) for name, kind, model, use_t in _models(seed)]
                 data = lambda use_t: (tr_fe, ev_fe, temporal) if use_t else (frame, off_test, base)  # noqa: E731
             elif part == "tuned":
-                from pdm_cmaps.experiments.rul.hyperparameters import HYPERPARAMETERS_DIR, MODELS, load_params, montar_dados, montar_modelo
+                from pdm_cmaps.experiments.rul.hyperparameters import HYPERPARAMETERS_DIR, MODELS, NETS, load_params, montar_dados, montar_modelo
 
                 jobs = []
                 for name in MODELS:
+                    if only and name not in only:
+                        continue  # before building it: the networks need PyTorch
                     params = load_params(subset, name, params_dir or HYPERPARAMETERS_DIR)
                     if params is not None:
-                        kind, model = montar_modelo(name, params, seed)  # reajuste final sempre na CPU (determinismo só validado lá)
+                        # CPU by default (the published numbers); --device only moves the networks.
+                        kind, model = montar_modelo(name, params, seed, device=device if name in NETS else "cpu")
                         jobs.append((name, "tuned_cv", kind, model, params))
                 data = lambda params: montar_dados(frame, off_test, sensors, n_regimes, params)  # noqa: E731
             elif part == "boosting":
@@ -92,9 +93,13 @@ def run(subsets, seeds, part: str, out: Path, only=None, params_dir: Path | None
             else:
                 rtr, rev, rcols = _regime_frames(frame, off_test, sensors, n_regimes)
                 base = [*sensors, *SETTING_COLUMNS, "cycle"]
+                # Imported here: _regime_frames is used by studies that run without PyTorch.
+                from pdm_cmaps.modeling.torch_models import PyTorchCNNModel, PyTorchRNNModel, PyTorchTransformerModel
+
+                nets = {"PyTorch CNN": PyTorchCNNModel, "PyTorch RNN (LSTM)": PyTorchRNNModel, "PyTorch Transformer": PyTorchTransformerModel}
                 jobs = []
                 for cfg, use_regime, window in EXTRA_CONFIGS:
-                    for name, cls in NETS.items():
+                    for name, cls in nets.items():
                         jobs.append((name, cfg, "deep", cls(seq_length=window, random_state=seed), use_regime))
                 data = lambda use_regime: (rtr, rev, rcols) if use_regime else (frame, off_test, base)  # noqa: E731
             for name, cfg, kind, model, flag in jobs:
@@ -144,9 +149,10 @@ def main(argv=None) -> int:
     ap.add_argument("--models", nargs="+", default=None, help="só estes modelos (nomes exatos)")
     ap.add_argument("--params-dir", type=Path, default=None, help="part=tuned: pasta com <subconjunto>/<modelo>/melhores.json (padrão data/hiperparametros)")
     ap.add_argument("--aggregate-only", action="store_true")
+    ap.add_argument("--device", default="cpu", help="part=tuned: dispositivo das redes (cpu ou cuda); em cuda os números mudam um pouco")
     a = ap.parse_args(argv)
     if not a.aggregate_only:
-        run(a.subsets, tuple(a.seeds) if a.seeds else {"main": SEEDS_MAIN, "extras": SEEDS_EXTRAS, "boosting": (42,), "tuned": SEEDS_EXTRAS}[a.part], a.part, a.output_dir, a.models, a.params_dir)
+        run(a.subsets, tuple(a.seeds) if a.seeds else {"main": SEEDS_MAIN, "extras": SEEDS_EXTRAS, "boosting": (42,), "tuned": SEEDS_EXTRAS}[a.part], a.part, a.output_dir, a.models, a.params_dir, a.device)
     else:
         print(aggregate(a.output_dir).round(2).to_string(index=False))
     return 0

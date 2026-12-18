@@ -46,7 +46,7 @@ def main(argv: list[str] | None = None) -> int:
         reference = ["--output-dir", str(DEFAULT_RESULTS_DIR / "benchmark_oficial")]
         tuned = ["--output-dir", str(DEFAULT_RESULTS_DIR / "benchmark_oficial_tuned")]
         # RUL on the official test with default hyperparameters.
-        official_benchmark.main(["--part", "main", *runs, *reference])
+        official_benchmark.main(["--part", "main", "--subsets", *args.subsets, *reference])  # its own five seeds
         # Networks with regime normalisation and other window lengths.
         official_benchmark.main(["--part", "extras", *runs, *reference])
         # Boosting with regime normalisation and longer windows.
@@ -87,6 +87,9 @@ def main(argv: list[str] | None = None) -> int:
 
     if "figures" in args.steps:
         # Data figures of the monograph (the detection curve needs the FD004 detection step).
+        from pdm_cmaps.experiments.complementary import motor_traces
+
+        motor_traces.main()  # input of Figures 1.1 and 5.4
         subprocess.run([sys.executable, str(PROJECT_ROOT / "figures" / "generate.py"), "--todas"], check=True)
     return 0
 

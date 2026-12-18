@@ -16,6 +16,7 @@ import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
+from pdm_cmaps.experiments.complementary import motor_traces  # noqa: E402
 from pdm_cmaps.reporting import viz_style as vs  # noqa: E402
 
 FIG = Path(__file__).resolve().parent / "output"
@@ -24,7 +25,10 @@ FIG = Path(__file__).resolve().parent / "output"
 def f05(results: Path, unit: int = 179, maint_cycle: int = 242) -> None:
     """Carta de controle do motor 179 (Figura 5.5) com a manutenção realizada no ciclo 242 rotulada nos dois painéis."""
     vs.apply_style()
-    trace = pd.read_csv(results / "monitoring_fd004" / "tables" / "envelope_scored_trace_h50.csv")
+    path = results / "complementary" / motor_traces.OUT.name
+    if not path.exists():
+        motor_traces.main(path)
+    trace = pd.read_csv(path)
     eng = trace[trace.unit_id == unit].sort_values("cycle")
     cyc = eng["cycle"].to_numpy()
     eol = int(cyc.max())

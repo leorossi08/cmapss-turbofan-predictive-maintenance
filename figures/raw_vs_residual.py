@@ -12,6 +12,7 @@ import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
+from pdm_cmaps.experiments.complementary import motor_traces  # noqa: E402
 from pdm_cmaps.reporting import viz_style as vs  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
@@ -25,7 +26,9 @@ def _virgula(v: float, nd: int = 2) -> str:
 
 
 def bruto_vs_residuo() -> None:
-    d = pd.read_csv(RES / "monitoring_fd004" / "tables" / "virtual_sensor_residuals_t50_h50.csv")
+    if not motor_traces.OUT.exists():
+        motor_traces.main()
+    d = pd.read_csv(motor_traces.OUT)
     d = d[d["unit_id"] == MOTOR].sort_values("cycle")
     vs.apply_style()
     fig, (a, b) = plt.subplots(2, 1, figsize=(8.4, 5.4), sharex=True)

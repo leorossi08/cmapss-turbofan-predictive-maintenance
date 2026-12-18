@@ -54,7 +54,7 @@ def per_engine_tests(p: pd.DataFrame) -> pd.DataFrame:
 
 def boosting_by_regime(p: pd.DataFrame) -> pd.DataFrame:
     rows = []
-    for (s, m, c), g in p[p.Config.isin(BOOSTING_CONFIGS)].groupby(["Subset", "Model", "Config"]):
+    for (s, m, c), g in p[p.Config.isin(BOOSTING_CONFIGS) & (p.Seed == 42)].groupby(["Subset", "Model", "Config"]):
         d, raw = g.pred - g.rul_cap, g.pred - g.rul_raw
         nasa = np.where(d < 0, np.exp(-d / 13) - 1, np.exp(d / 10) - 1)
         rows.append(dict(Subset=s, Model=m, Config=c, RMSE_cap=float(np.sqrt((d ** 2).mean())), RMSE_raw=float(np.sqrt((raw ** 2).mean())), NASA_cap=float(nasa.mean())))
