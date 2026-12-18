@@ -11,7 +11,7 @@ from pdm_cmaps.config import DEFAULT_RESULTS_DIR, PROJECT_ROOT
 from pdm_cmaps.domain.schema import DEFAULT_HEALTHY_CYCLE_LIMIT, DEFAULT_RANDOM_STATE
 
 SUBSETS = ("FD001", "FD002", "FD003", "FD004")
-STEPS = ("monitoring", "benchmark", "detection", "bootstrap", "injection", "figures")
+STEPS = ("monitoring", "benchmark", "detection", "bootstrap", "injection", "complementary", "figures")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -61,7 +61,7 @@ def main(argv: list[str] | None = None) -> int:
         from pdm_cmaps.experiments.injection import detection_study
 
         # Detectors compared on injected faults at the same false-alarm rate.
-        detection_study.main([*runs, "--jobs", jobs])
+        detection_study.main([*runs, "--windows", "25", "35", "50", "--jobs", jobs])
 
     if "bootstrap" in args.steps:
         from pdm_cmaps.experiments.injection import power_bootstrap
@@ -78,6 +78,12 @@ def main(argv: list[str] | None = None) -> int:
         # Blind fault injection: do detectors and RUL models react to a fault only we know about?
         for subset in subsets:
             blind_injection.main(["--subset", subset, "--seed", str(args.seeds[0])])
+
+    if "complementary" in args.steps:
+        from pdm_cmaps.experiments.complementary.__main__ import main as complementary
+
+        # Remaining tables of the monograph and slides, written to results/tables/ and compared with tables/.
+        complementary(["--seeds", *map(str, args.seeds), "--jobs", jobs])
 
     if "figures" in args.steps:
         # Data figures of the monograph (the detection curve needs the FD004 detection step).
