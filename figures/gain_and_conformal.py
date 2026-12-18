@@ -1,12 +1,4 @@
-"""Figuras da injeção cega e da criticidade, feitas das tabelas de `tcc-writing/tables/` e de `results/`, sem rodar estudos.
-
-F06/F07  Figuras 5.2 e 5.18  comparação de modelos com IC e trajetórias de RUL com intervalo (rótulos no vocabulário do texto)
-F18      Figura B.1          ganho de poder de cada modelo sobre a média do regime
-F23      Figura 5.13         decomposição do ganho no degrau de 0,10, com o deslocamento do motor em todos os detectores
-F08      Figura B.2          compromisso de criticidade com as quatro estratégias do texto
-F27      Figura 5.19         conformal do modelo ajustado (CQR)
-Uso: python figuras/gerar.py N   (N = número da figura no PDF; ver MANIFESTO.md)
-"""
+"""Ganho de detecção por versão do sinal (F23) e intervalos conformais (F27), das tabelas e resultados versionados."""
 from __future__ import annotations
 
 import sys
@@ -22,11 +14,11 @@ from matplotlib.lines import Line2D
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
-from pdm_cmaps.experiments import fault_detection_study as fds  # noqa: E402
+from pdm_cmaps.experiments.injection import detection_study as fds  # noqa: E402
 from pdm_cmaps.reporting import viz_style as vs  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
-FIG, TAB = HERE / "saida", ROOT / "tcc-writing" / "tables"
+FIG, TAB = HERE / "output", ROOT / "tables"
 SUBSETS = ("FD001", "FD002", "FD003", "FD004")
 # (rótulo como na tabela de custo, marcador, cor, vazado)
 
@@ -75,9 +67,9 @@ def conformal_ajustado() -> None:
     """F27: compara Mondrian sobre LightGBM (dente de serra) vs XGBoost ajustado + CQR + histerese."""
     from matplotlib.patches import Patch, Rectangle
 
-    traj_path = RES / "estudos_complementares" / "exp_a_trajetorias_seed42.csv"
+    traj_path = RES / "rul_trajectories" / "exp_a_trajetorias_seed42.csv"
     if not traj_path.exists():
-        raise FileNotFoundError(f"F27 precisa de {traj_path} (estudos_complementares, Exp. A)")
+        raise FileNotFoundError(f"F27 precisa de {traj_path} (Exp. A)")
     d = pd.read_csv(traj_path)
     # Escolhe 2 motores representativos com forte efeito dente-de-serra no baseline
     ref = d[(d["Model"] == "LightGBM (ref.)") & (d["Conformal_method"] == "Mondrian 3 tercis")].copy()

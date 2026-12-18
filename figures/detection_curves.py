@@ -1,7 +1,7 @@
 """F12: detecção acumulada após o início da falha (FD004, H = 25).
 
 Lê results/injecao_deteccao/runs (não versionado), gerado por:
-    python -m pdm_cmaps.experiments.fault_detection_study --subsets FD004 --windows 25 --jobs 3
+    python -m pdm_cmaps.experiments.injection.detection_study --subsets FD004 --windows 25 --jobs 3
 """
 from __future__ import annotations
 
@@ -18,10 +18,10 @@ import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
-from pdm_cmaps.experiments import fault_detection_study as fds  # noqa: E402
+from pdm_cmaps.experiments.injection import detection_study as fds  # noqa: E402
 from pdm_cmaps.reporting import viz_style as vs  # noqa: E402
 
-FIG = Path(__file__).resolve().parent / "saida"
+FIG = Path(__file__).resolve().parent / "output"
 H, SUBSET, BUDGET = 25, "FD004", 0.2
 SHORT = {fds.DET_MV: "MEWMA com regime", fds.DET_RAW_MV: "MEWMA sem regime", fds.DET_T50_NOGATE: "T50 com regime, sem portão",
          fds.DET_RAW_T50: "T50 sem regime", fds.DET_T50: "T50 com regime, com portão"}

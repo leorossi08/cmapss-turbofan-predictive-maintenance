@@ -6,13 +6,12 @@ import numpy as np
 import pandas as pd
 from sklearn.base import clone
 from sklearn.compose import TransformedTargetRegressor
-from sklearn.ensemble import ExtraTreesRegressor, HistGradientBoostingRegressor, RandomForestRegressor
+from sklearn.ensemble import ExtraTreesRegressor, RandomForestRegressor
 from sklearn.linear_model import Ridge
 from sklearn.model_selection import GroupKFold
 from sklearn.neural_network import MLPRegressor
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
-from sklearn.svm import LinearSVR
 
 from pdm_cmaps.domain.rul import regression_metrics
 from pdm_cmaps.domain.schema import DEFAULT_RANDOM_STATE
@@ -80,14 +79,6 @@ def get_model(name: str, random_state: int = 42, **kwargs):
             n_jobs=kwargs.pop("n_jobs", -1),
             **kwargs,
         )
-    if key in {"hist_gradient_boosting", "gradient_boosting", "gb"}:
-        return HistGradientBoostingRegressor(
-            max_iter=kwargs.pop("max_iter", 80),
-            max_depth=kwargs.pop("max_depth", 6),
-            learning_rate=kwargs.pop("learning_rate", 0.08),
-            random_state=random_state,
-            **kwargs,
-        )
     if key in {"catboost", "cb"}:
         from catboost import CatBoostRegressor
         iterations = kwargs.pop("iterations", kwargs.pop("n_estimators", 100))
@@ -101,8 +92,6 @@ def get_model(name: str, random_state: int = 42, **kwargs):
             thread_count=kwargs.pop("thread_count", kwargs.pop("n_jobs", -1)),
             **kwargs,
         )
-    if key in {"svm", "svr", "linear_svr", "support_vector_machine"}:
-        return make_pipeline(StandardScaler(), LinearSVR(C=kwargs.pop("C", 1.0), random_state=random_state, max_iter=kwargs.pop("max_iter", 5000), **kwargs))
     if key in {"mlp", "neural_net"}:
         model = make_pipeline(
             StandardScaler(),
@@ -127,13 +116,11 @@ def get_model_pool(random_state: int = 42) -> dict:
 
 
 def get_benchmark_pool(random_state: int = 42) -> dict:
-    """The 10 tabular model families of the RUL benchmark (Tables 5.2 to 5.4 of the monograph)."""
+    """The tabular model families of the RUL benchmark (Tables 5.2 to 5.4 of the monograph)."""
     return {
         "Ridge": get_model("ridge", random_state, alpha=10),
-        "Support Vector Machine (SVM)": get_model("svm", random_state, C=1.0),
         "Random Forest": get_model("rf", random_state, n_estimators=60, max_depth=10),
         "Extra Trees": get_model("extra_trees", random_state, n_estimators=60, max_depth=10),
-        "HistGradientBoosting": get_model("gradient_boosting", random_state, max_iter=80, max_depth=6),
         "XGBoost": get_model("xgboost", random_state, n_estimators=80, max_depth=6),
         "XGBoost (NASA Loss)": get_model("xgboost_nasa_loss", random_state, n_estimators=80, max_depth=6),
         "CatBoost": get_model("catboost", random_state, iterations=100, depth=6),

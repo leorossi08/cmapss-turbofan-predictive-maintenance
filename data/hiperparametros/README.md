@@ -6,4 +6,4 @@ Hiperparâmetros escolhidos para cada subconjunto e modelo (busca com Optuna, va
 - `tentativas.csv`: todas as tentativas da busca.
 
 Este repositório **só usa** a escolha pronta: não refaz a busca. Entrada de
-`python -m pdm_cmaps.experiments.rul.benchmark_oficial_completo --part tuned` (a pasta padrão é esta).
+`python -m pdm_cmaps.experiments.rul.official_benchmark --part tuned` (a pasta padrão é esta).

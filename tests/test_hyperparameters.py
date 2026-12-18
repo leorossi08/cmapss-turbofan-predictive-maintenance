@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from pdm_cmaps.experiments.rul.hiperparametros import HYPERPARAMETERS_DIR, MODELS, NETS, load_params, montar_modelo, slug
+from pdm_cmaps.experiments.rul.hyperparameters import HYPERPARAMETERS_DIR, MODELS, NETS, load_params, montar_modelo, slug
 from pdm_cmaps.modeling.registry import get_benchmark_pool
 
 SUBSETS = ("FD001", "FD002", "FD003", "FD004")
@@ -33,6 +33,6 @@ def test_networks_are_built_with_the_chosen_window():
         assert kind == "deep" and net.seq_length == params["window"]
 
 
-def test_benchmark_pool_has_the_ten_model_families():
+def test_benchmark_pool_has_the_tabular_families():
     pytest.importorskip("catboost", reason="needs the optional benchmark dependencies")
-    assert len(get_benchmark_pool(42)) == 10
+    assert set(MODELS) - set(NETS) <= set(get_benchmark_pool(42))

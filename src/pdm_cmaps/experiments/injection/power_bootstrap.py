@@ -12,9 +12,9 @@ from pdm_cmaps.analysis.bootstrap import DetectorAlarms, EngineRun, bootstrap_po
 from pdm_cmaps.analysis.bootstrap import point_power as mean_point_power
 from pdm_cmaps.config import DEFAULT_RESULTS_DIR
 from pdm_cmaps.data.loader import CMapssLoader
-from pdm_cmaps.experiments.injecao.fault_detection_study import (ADOPTED_H, BUDGETS, DET_IFOREST, DET_MV, DET_RAW_MV, DET_RAW_T50, DET_T50_NOGATE, DET_T50_SIGNED,
+from pdm_cmaps.experiments.injection.detection_study import (ADOPTED_H, BUDGETS, DET_IFOREST, DET_MV, DET_RAW_MV, DET_RAW_T50, DET_T50_NOGATE, DET_T50_SIGNED,
                                                          DETECTORS, EXTRA_DETECTORS, alarm_matrix, build_series, extra_scores, score_all)
-from pdm_cmaps.experiments.injecao.fault_injection import load_world
+from pdm_cmaps.experiments.injection.blind_injection import load_world
 
 OUT_DEFAULT = DEFAULT_RESULTS_DIR / "injecao_deteccao_ic"
 BUDGET = BUDGETS[0]

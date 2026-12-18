@@ -20,7 +20,7 @@ from pdm_cmaps.data.loader import CMapssLoader
 from pdm_cmaps.detection.multivariate import MultivariateResidualMonitor
 from pdm_cmaps.detection.spc import StatisticalAnomalyDetector
 from pdm_cmaps.detection.virtual_sensor import VirtualSensor
-from pdm_cmaps.experiments.injecao.fault_injection import SCENARIOS, World, blind_columns, delta_z, inject, load_world
+from pdm_cmaps.experiments.injection.blind_injection import SCENARIOS, World, blind_columns, delta_z, inject, load_world
 from pdm_cmaps.reporting import viz_style
 
 OUT_DEFAULT = DEFAULT_RESULTS_DIR / "injecao_deteccao"
@@ -462,7 +462,7 @@ def fig_window(summ: pd.DataFrame, path: Path, budget: float = 0.2, kind: str = 
 
 
 def make_figures(res: dict[str, pd.DataFrame], out: Path) -> None:
-    fig_dir = out / "figuras"
+    fig_dir = out / "figures"
     fig_ablation(res["resumo"], fig_dir / "fig_ablacao_regime.png")
     fig_operating(res["curvas"], fig_dir / "fig_curvas_operacionais.png")
     fig_cumulative(res["atrasos"], fig_dir / "fig_deteccao_acumulada.png")

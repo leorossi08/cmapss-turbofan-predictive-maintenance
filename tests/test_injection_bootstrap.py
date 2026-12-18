@@ -5,7 +5,7 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from pdm_cmaps.experiments.injecao import poder_bootstrap as pb
+from pdm_cmaps.experiments.injection import power_bootstrap as pb
 
 
 @pytest.mark.slow

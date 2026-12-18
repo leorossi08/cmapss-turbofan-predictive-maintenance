@@ -1,11 +1,11 @@
 """Gera as figuras da monografia a partir das tabelas e dos resultados deste repositório.
 
-    python figuras/gerar.py --lista        # tabela Figura -> arquivo -> script
-    python figuras/gerar.py 5.17           # gera só a Figura 5.17 (roda o script que a produz)
-    python figuras/gerar.py --todas        # gera todas as que têm script
+    python figures/generate.py --lista        # tabela Figura -> arquivo -> script
+    python figures/generate.py 5.3           # gera só a Figura 5.3 (roda o script que a produz)
+    python figures/generate.py --todas        # gera todas as que têm script
 
-As imagens vão para figuras/saida/. As figuras estáticas (fotos e diagramas) não têm script aqui:
-ficam no repositório do texto (ver MANIFESTO.md).
+As imagens vão para figures/output/. As figuras estáticas (fotos e diagramas) não têm script aqui:
+ficam no repositório do texto (ver README.md).
 """
 from __future__ import annotations
 
@@ -20,23 +20,23 @@ RAIZ = AQUI.parent
 
 # número no PDF -> (arquivo gerado, script, argumentos)
 FIGURAS: dict[str, tuple[str, str, tuple[str, ...]]] = {
-    "1.1": ("F24_bruto_vs_residuo.png", "novas.py", ()),
-    "5.4": ("F05_carta_controle_residuo_fd004.png", "revisao.py", ("--so", "f05")),
-    "5.13": ("F23_decomposicao_ganho.png", "consistencia.py", ()),
-    "5.17": ("F12_deteccao_acumulada.png", "deteccao.py", ()),
-    "5.19": ("F27_conformal_ajustado_cqr.png", "consistencia.py", ()),
+    "1.1": ("F24_bruto_vs_residuo.png", "raw_vs_residual.py", ()),
+    "5.4": ("F05_carta_controle_residuo_fd004.png", "control_chart.py", ("--so", "f05")),
+    "5.2": ("F23_decomposicao_ganho.png", "gain_and_conformal.py", ()),
+    "5.3": ("F12_deteccao_acumulada.png", "detection_curves.py", ()),
+    "5.5": ("F27_conformal_ajustado_cqr.png", "gain_and_conformal.py", ()),
 }
 
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("figura", nargs="?", help="número da figura no PDF, ex.: 5.17")
+    ap.add_argument("figura", nargs="?", help="número da figura no PDF, ex.: 5.3")
     ap.add_argument("--lista", action="store_true")
     ap.add_argument("--todas", action="store_true")
     a = ap.parse_args()
     if a.lista or not (a.figura or a.todas):
         for n, (arq, script, args) in FIGURAS.items():
-            print(f"Figura {n:>5}  {arq:50s} figuras/{script} {' '.join(args)}")
+            print(f"Figura {n:>5}  {arq:50s} figures/{script} {' '.join(args)}")
         return 0
     if a.todas:
         # um script gera várias figuras: roda cada um uma vez, sem filtro 
@@ -46,14 +46,14 @@ def main() -> int:
     else:
         print(f"Figura {a.figura}: sem script (estática ou fora da lista).", file=sys.stderr)
         return 2
-    (AQUI / "saida").mkdir(exist_ok=True)
+    (AQUI / "output").mkdir(exist_ok=True)
     env = {**os.environ, "PYTHONPATH": str(RAIZ / "src"), "MPLBACKEND": "Agg"}
     for script, args in jobs:
-        print(f"> figuras/{script} {' '.join(args)}", flush=True)
+        print(f"> figures/{script} {' '.join(args)}", flush=True)
         r = subprocess.run([sys.executable, str(AQUI / script), *args], cwd=RAIZ, env=env)
         if r.returncode:
             return r.returncode
-    faltam = [arq for n, (arq, _, _) in FIGURAS.items() if (a.todas or n == a.figura) and not (AQUI / "saida" / arq).exists()]
+    faltam = [arq for n, (arq, _, _) in FIGURAS.items() if (a.todas or n == a.figura) and not (AQUI / "output" / arq).exists()]
     if faltam:
         print("NÃO GERADAS:", *faltam, sep="\n  ", file=sys.stderr)
         return 1

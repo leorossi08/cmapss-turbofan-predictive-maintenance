@@ -20,6 +20,21 @@ Blind fault injection and the engine-level bootstrap of Section 4.5 are included
 
 Frozen protocol parameters (Appendix A.2 and Table A.3) live in `src/pdm_cmaps/protocol.py`.
 
+## Order of execution
+
+`src/pdm_cmaps/__main__.py` is the table of contents of the project. `--steps` picks some of them:
+
+| Step | What runs |
+|---|---|
+| `monitoring` | final method per subset, regime variance, repetition over seeds |
+| `benchmark` | RUL on the official test: default, regime-normalised and tuned models |
+| `detection` | detectors on injected faults at the same false-alarm rate |
+| `bootstrap` | confidence intervals over engines |
+| `injection` | blind fault injection |
+| `figures` | data figures of the monograph |
+
+The default is seed 42 on the four subsets; pass `--seeds 42 7 123` to repeat.
+
 ## Quick start (local)
 
 Requires **Python 3.12+**.
@@ -29,11 +44,11 @@ python3 -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"            # or: make install
 
 make test                          # test suite (~25 s)
-python -m pdm_cmaps --subset FD001 # final method on FD001
-python -m pdm_cmaps --subset FD004 # final method on FD004
+python -m pdm_cmaps --steps monitoring --subsets FD004   # final method on one subset
+python -m pdm_cmaps                                      # every step, in order, seed 42 (hours; needs .[benchmark])
 ```
 
-Outputs are written to `results/final_method/<subset>/` (`tables/*.csv`, `tables/example_alert_messages.md`, `figures/*.png`). `results/` is generated and ignored by git.
+Outputs are written to `results/final_method/<subset>/` (`tables/*.csv`, `tables/example_alert_messages.md`). `results/` is generated and ignored by git.
 
 ## Running in Google Colab
 
@@ -45,10 +60,10 @@ cd cmapss-turbofan-predictive-maintenance
 uv venv .venv
 uv pip install --python .venv/bin/python -e ".[dev]"
 .venv/bin/pytest
-.venv/bin/python -m pdm_cmaps --subset FD001
+.venv/bin/python -m pdm_cmaps --steps monitoring --subsets FD001
 ```
 
-Generated tables and PNG figures appear in `results/final_method/fd001/` (or `fd004/` when running `--subset FD004`).
+Generated tables appear in `results/final_method/fd001/` (or `fd004/` when running `--subsets FD004`).
 
 ## Reproducing the detector comparison (Section 4.5, Appendix A.2)
 
@@ -56,14 +71,14 @@ Blind fault injection with a sealed answer key, detectors compared at the same f
 
 ```bash
 # 1) inject faults and store the alarms of every detector (one run = subset + seed)
-python -m pdm_cmaps.experiments.injecao.poder_bootstrap collect --subsets FD004 --seeds 42 7 123 --jobs 3
+python -m pdm_cmaps.experiments.injection.power_bootstrap collect --subsets FD004 --seeds 42 7 123 --jobs 3
 # 2) bootstrap over the receiving engines (reads the stored alarms, trains nothing)
-python -m pdm_cmaps.experiments.injecao.poder_bootstrap analyse
+python -m pdm_cmaps.experiments.injection.power_bootstrap analyse
 ```
 
 Outputs: `results/injecao_deteccao_ic/principal/poder_ic.csv` (power with interval) and `contrastes_ic.csv` (paired differences, bootstrap p and Holm-adjusted p).
 
-Where things live: `analysis/bootstrap.py` is the statistical core (resampling, threshold re-matching, intervals, contrasts, Holm) and works on arrays of alarms; `experiments/injecao/` holds the injection (`fault_injection.py`), the detectors on the blind series (`fault_detection_study.py`) and the driver (`poder_bootstrap.py`). Frozen constants are in `protocol.py` (`FAR_BUDGET`, `N_BOOTSTRAP`, `SEED_BOOTSTRAP`, `CI_LEVEL`). On FD001 and FD003 (seeds 42 and 7) this code gives the same alarms and the same tables as the research archive. The RUL-model transplant stage of `fault_injection.py` needs the archive's model pool and is skipped here.
+Where things live: `analysis/bootstrap.py` is the statistical core (resampling, threshold re-matching, intervals, contrasts, Holm) and works on arrays of alarms; `experiments/injection/` holds the injection (`blind_injection.py`), the detectors on the blind series (`detection_study.py`) and the driver (`power_bootstrap.py`). Frozen constants are in `protocol.py` (`FAR_BUDGET`, `N_BOOTSTRAP`, `SEED_BOOTSTRAP`, `CI_LEVEL`). On FD001 and FD003 (seeds 42 and 7) this code gives the same alarms and the same tables as the research archive. The RUL-model transplant stage of `blind_injection.py` needs the archive's model pool and is skipped here.
 
 ## Reproducing the RUL benchmark (Tables 5.2 to 5.4, B.2 to B.4, B.16 to B.19)
 
@@ -74,40 +89,40 @@ pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
 pip install -e ".[dev,benchmark]"
 
 # official test with the hyperparameters already chosen (data/hiperparametros/), 3 seeds
-python -m pdm_cmaps.experiments.rul.benchmark_oficial_completo --part tuned --subsets FD004 --output-dir results/benchmark_oficial_tuned
+python -m pdm_cmaps.experiments.rul.official_benchmark --part tuned --subsets FD004 --output-dir results/benchmark_oficial_tuned
 # default (reference) hyperparameters, 5 seeds: --part main; networks in 4 configurations: --part extras; boosting by regime: --part boosting
 ```
 
 The hyperparameter *search* (Optuna) is not part of this repository; only its result is used. MiniRocket is not used in the monograph and is not included.
 
-**What was checked.** FD001, seed 42, `--part tuned`: the 7 tabular models (Ridge, Random Forest, XGBoost, XGBoost NASA, LightGBM, CatBoost, MLP) reproduce the monograph's `tcc-writing/tables/rul_ajustado_metricas_por_semente.csv` exactly (RMSE equal to 6 decimals). The 3 PyTorch networks differ (e.g. LSTM RMSE 11.70 vs 12.67 on an Intel Xeon): their results are bit-for-bit repeatable on the same CPU, but the monograph's numbers were only repeated on AMD EPYC (check with `lscpu`).
+**What was checked.** FD001, seed 42, `--part tuned`: the 7 tabular models (Ridge, Random Forest, XGBoost, XGBoost NASA, LightGBM, CatBoost, MLP) reproduce the monograph's `tables/rul_ajustado_metricas_por_semente.csv` exactly (RMSE equal to 6 decimals). The 3 PyTorch networks differ (e.g. LSTM RMSE 11.70 vs 12.67 on an Intel Xeon): their results are bit-for-bit repeatable on the same CPU, but the monograph's numbers were only repeated on AMD EPYC (check with `lscpu`).
 
 ## Reproducing the figures shown in the slides
 
 ```bash
-python figuras/gerar.py --lista   # figure -> file -> script (see figuras/MANIFESTO.md)
-python figuras/gerar.py --todas   # F12 needs the blind injection study to have run first
+python figures/generate.py --lista   # figure -> file -> script (see figures/README.md)
+python figures/generate.py --todas   # F12 needs the blind injection study to have run first
 ```
 
 ## Layout
 
 ```
 src/pdm_cmaps/
-  protocol.py  frozen protocol constants and tuned XGBoost hyperparameters
-  config.py    repository paths
-  domain/      C-MAPSS schema, capped RUL target (125) and metrics (no I/O)
-  data/        file loader, engine-level split without leakage, causal features
-  detection/   regimes, virtual sensor, EWMA (spc), MEWMA (multivariate)
-  modeling/    tabular model factory (Ridge, Extra Trees, XGBoost, XGBoost NASA, LightGBM + benchmark models), grouped OOF, PyTorch networks (optional)
-  pipeline/    extra benchmark models (SVM, PyTorch) and a uniform fit/predict
-  experiments/ blind injection + bootstrap (injecao/), RUL benchmark (rul/)
-  monitoring/  CQR and split-conformal intervals, hysteresis, criticality, cost, reports, monitoring layer
-  reporting/   matplotlib style and monitoring-layer figures
-  analysis/    engine-level bootstrap, paired contrasts and Holm correction
-  experiments/ blind fault injection and the detector-comparison driver (injecao/)
-tests/         layer architecture (AST), domain, real data, detection, modeling, monitoring, reporting
-data/CMaps/    raw NASA C-MAPSS files (FD001–FD004)
-figuras/       MANIFESTO.md (the data figures in the slides) and gerar.py + scripts for the data figures
-tcc-writing/   tables/: CSVs behind the numbers in the slides (see TABELAS.md)
-results/       only a small versioned slice (inputs of the figures); the rest is generated and ignored
+  __main__.py    runs every step in order
+  protocol.py    frozen protocol constants and tuned XGBoost hyperparameters
+  config.py      repository paths
+  domain/        C-MAPSS schema, capped RUL target (125) and metrics
+  data/          loader, engine-level split, causal features
+  detection/     regime, virtual sensor, EWMA (spc), MEWMA (multivariate)
+  modeling/      model factory, grouped OOF, PyTorch networks (optional)
+  pipeline/      uniform fit/predict of the benchmark
+  monitoring/    CQR intervals, alerts, criticality, cost, monitoring layer
+  analysis/      engine-level bootstrap, paired contrasts, Holm
+  experiments/   injection/ (fault injection and detector comparison), rul/ (RUL benchmark)
+  reporting/     matplotlib style
+tests/           test suite
+data/CMaps/      raw NASA C-MAPSS files
+figures/         generate.py and one script per data figure
+tables/          CSVs behind the numbers of the slides (see TABELAS.md)
+results/         small versioned slice used by the figures; the rest is generated and ignored
 ```

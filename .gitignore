@@ -34,11 +34,11 @@ htmlcov/
 # ── Generated outputs (reproducible) ──────────────────────────────────────
 # everything `python -m pdm_cmaps ...` writes; stays on the local machine
 /results/*
-# small versioned slice: inputs of figuras/ (monograph figures) and reusable injection runs
-!/results/estudos_complementares/
+# small versioned slice: inputs of figures/ (monograph figures) and reusable injection runs
+!/results/rul_trajectories/
 !/results/injecao_deteccao/
 !/results/injecao_deteccao/runs/
-!/results/maintenance_guide_fd00[1-4]/
+!/results/monitoring_fd00[1-4]/
 catboost_info/
 lightning_logs/
 mlruns/
@@ -74,4 +74,4 @@ desktop.ini
 
 # ── Local AI tool settings ────────────────────────────────────────────────
 .aider*
-figuras/saida/
+figures/output/

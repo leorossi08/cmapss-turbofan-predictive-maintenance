@@ -383,14 +383,12 @@ def run_monitoring_layer(
     sample_engine_id: int | None = 179,
     max_report_events: int = 60,
     loader: CMapssLoader | None = None,
-    figure_renderer=None,
     conformal_method: str = "cqr",
     hysteresis_band: float = HYSTERESIS_BAND,
 ) -> dict[str, pd.DataFrame]:
-    """Computes the layer and writes tables, reports and figures."""
-    table_dir, figure_dir = Path(output_dir) / "tables", Path(output_dir) / "figures"
+    """Computes the layer and writes tables and reports."""
+    table_dir = Path(output_dir) / "tables"
     table_dir.mkdir(parents=True, exist_ok=True)
-    figure_dir.mkdir(parents=True, exist_ok=True)
     print(
         f"[monitoring] Tuned XGBoost + {conformal_method.upper()} + hysteresis({hysteresis_band:g}) for {subset} (alpha={alpha})",
         flush=True,
@@ -434,8 +432,6 @@ def run_monitoring_layer(
     _write_alert_messages(events, timeline, policy, table_dir, alpha, seed, max_report_events)
 
     # Figures (through a callback, so monitoring/ does not depend on reporting/)
-    if figure_renderer is not None:
-        figure_renderer(res, figure_dir, table_dir, sample_engine_id, healthy_cycle_limit, alpha)
     return {"uncertainty": unc, "strategies": res["strategies"], "sensitivity": res["sensitivity"], "events": events}
 
 

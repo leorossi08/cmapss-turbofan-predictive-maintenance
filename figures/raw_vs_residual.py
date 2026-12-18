@@ -1,9 +1,4 @@
-"""Figuras 1.1 e 5.20, feitas só com dados já versionados (nenhum estudo é rodado).
-
-F24  Figura 1.1   T50 bruto e resíduo do sensor virtual do mesmo motor (results/maintenance_guide_fd004/tables)
-F26  Figura 5.20  custo relativo ao oráculo por limiar crítico (tcc-writing/tables/margin_check_point_thresholds_raw.csv)
-Uso: python figuras/gerar.py N   (N = número da figura no PDF)
-"""
+"""F24: T50 bruto e resíduo do sensor virtual do mesmo motor (results/monitoring_fd004/tables)."""
 from __future__ import annotations
 
 import sys
@@ -20,7 +15,7 @@ sys.path.insert(0, str(ROOT / "src"))
 from pdm_cmaps.reporting import viz_style as vs  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
-FIG, TAB, RES = HERE / "saida", ROOT / "tcc-writing" / "tables", ROOT / "results"
+FIG, TAB, RES = HERE / "output", ROOT / "tables", ROOT / "results"
 SUBSETS = ("FD001", "FD002", "FD003", "FD004")
 MOTOR, JANELA = 88, 50  # o mesmo motor da figura dos desvios do envelope; janela saudável do pipeline nativo
 
@@ -30,7 +25,7 @@ def _virgula(v: float, nd: int = 2) -> str:
 
 
 def bruto_vs_residuo() -> None:
-    d = pd.read_csv(RES / "maintenance_guide_fd004" / "tables" / "virtual_sensor_residuals_t50_h50.csv")
+    d = pd.read_csv(RES / "monitoring_fd004" / "tables" / "virtual_sensor_residuals_t50_h50.csv")
     d = d[d["unit_id"] == MOTOR].sort_values("cycle")
     vs.apply_style()
     fig, (a, b) = plt.subplots(2, 1, figsize=(8.4, 5.4), sharex=True)

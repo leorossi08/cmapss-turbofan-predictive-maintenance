@@ -388,7 +388,6 @@ def plot_detection_power(summary: pd.DataFrame, path: Path) -> None:
 
 NOMES_RUL_PT = {
     "XGBoost (NASA Loss)": "XGBoost (perda NASA)",
-    "Support Vector Machine (SVM)": "SVM linear",
     "PyTorch RNN (LSTM)": "LSTM (PyTorch)",
     "PyTorch CNN": "CNN (PyTorch)",
     "PyTorch Transformer": "Transformer (PyTorch)",
@@ -433,7 +432,7 @@ def plot_rul_transplant(manifest: pd.DataFrame, preds: pd.DataFrame, path: Path,
 
 
 def score(world: World, run_dir: Path, alert_rul: float) -> dict[str, pd.DataFrame]:
-    sealed, out, tabs, figs = run_dir / "selado", run_dir / "saidas", run_dir / "tabelas", run_dir / "figuras"
+    sealed, out, tabs, figs = run_dir / "selado", run_dir / "saidas", run_dir / "tabelas", run_dir / "figures"
     tabs.mkdir(parents=True, exist_ok=True)
     expected = (run_dir / "dados_cegos" / "manifesto_sha256.txt").read_text().split()
     for h, name in zip(expected[0::2], expected[1::2]):

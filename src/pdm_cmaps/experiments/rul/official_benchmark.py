@@ -15,7 +15,7 @@ from pdm_cmaps.data.loader import CMapssLoader
 from pdm_cmaps.detection.regime import RegimeDecoupler
 from pdm_cmaps.domain.rul import compute_piecewise_rul, evaluate_rul_predictions, extended_rul_metrics
 from pdm_cmaps.domain.schema import DEFAULT_HEALTHY_CYCLE_LIMIT, DEFAULT_RUL_CAP, SETTING_COLUMNS
-from pdm_cmaps.experiments.rul.benchmark_repeated import _models, _prepare
+from pdm_cmaps.experiments.rul.repeated_benchmark import _models, _prepare
 from pdm_cmaps.modeling.registry import get_benchmark_pool
 from pdm_cmaps.modeling.torch_models import PyTorchCNNModel, PyTorchRNNModel, PyTorchTransformerModel
 from pdm_cmaps.pipeline.extra_models import fit_predict
@@ -68,7 +68,7 @@ def run(subsets, seeds, part: str, out: Path, only=None, params_dir: Path | None
                 jobs = [(name, "global_w15", kind, model, use_t) for name, kind, model, use_t in _models(seed)]
                 data = lambda use_t: (tr_fe, ev_fe, temporal) if use_t else (frame, off_test, base)  # noqa: E731
             elif part == "tuned":
-                from pdm_cmaps.experiments.rul.hiperparametros import HYPERPARAMETERS_DIR, MODELS, load_params, montar_dados, montar_modelo
+                from pdm_cmaps.experiments.rul.hyperparameters import HYPERPARAMETERS_DIR, MODELS, load_params, montar_dados, montar_modelo
 
                 jobs = []
                 for name in MODELS:

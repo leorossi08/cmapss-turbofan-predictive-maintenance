@@ -61,7 +61,7 @@ def montar_modelo(model: str, params: dict, seed: int, device: str = "cpu", n_jo
 
 def montar_dados(train: pd.DataFrame, evalf: pd.DataFrame, sensors: list[str], n_regimes: int, params: dict):
     """(treino, avaliação, colunas) prontos para `fit_predict`; tudo ajustado só no treino."""
-    from pdm_cmaps.experiments.rul.benchmark_oficial_completo import _regime_frames
+    from pdm_cmaps.experiments.rul.official_benchmark import _regime_frames
 
     if params["representation"] == "regime":
         tr, ev, cols = _regime_frames(train, evalf, sensors, n_regimes)
