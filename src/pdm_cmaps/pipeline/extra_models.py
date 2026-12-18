@@ -5,11 +5,12 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from pdm_cmaps.modeling.torch_models import PyTorchCNNModel, PyTorchRNNModel, PyTorchTransformerModel
-
 
 def build_extra_models(seed: int) -> dict[str, tuple[str, object]]:
     """Modelos extras do benchmark, novos e sem ajuste."""
+    # Imported here so that fit_predict works without PyTorch installed.
+    from pdm_cmaps.modeling.torch_models import PyTorchCNNModel, PyTorchRNNModel, PyTorchTransformerModel
+
     return {
         "PyTorch CNN": ("deep", PyTorchCNNModel(seq_length=15, random_state=seed)),
         "PyTorch RNN (LSTM)": ("deep", PyTorchRNNModel(seq_length=15, random_state=seed)),

@@ -93,9 +93,17 @@ python -m pdm_cmaps.experiments.rul.official_benchmark --part tuned --subsets FD
 # default (reference) hyperparameters, 5 seeds: --part main; networks in 4 configurations: --part extras; boosting by regime: --part boosting
 ```
 
-The hyperparameter *search* (Optuna) is not part of this repository; only its result is used. MiniRocket is not used in the monograph and is not included.
+The hyperparameter *search* (Optuna) is optional (`pip install -e ".[search]"`, then `python -m pdm_cmaps.experiments.rul.hyperparameter_search`); the default run only uses its stored result, since a new search may choose other values. MiniRocket is not used in the monograph and is not included.
 
 **What was checked.** FD001, seed 42, `--part tuned`: the 7 tabular models (Ridge, Random Forest, XGBoost, XGBoost NASA, LightGBM, CatBoost, MLP) reproduce the monograph's `tables/rul_ajustado_metricas_por_semente.csv` exactly (RMSE equal to 6 decimals). The 3 PyTorch networks differ (e.g. LSTM RMSE 11.70 vs 12.67 on an Intel Xeon): their results are bit-for-bit repeatable on the same CPU, but the monograph's numbers were only repeated on AMD EPYC (check with `lscpu`).
+
+## Remaining tables
+
+```bash
+python -m pdm_cmaps --steps complementary --seeds 42 7 123 --jobs 4   # needs CatBoost (pip install catboost==1.2.10)
+```
+
+Runs `experiments/complementary/` (sensor changes, failure modes, original engines with and without the engine offset, virtual sensor without P15 and epr, tuned model with CQR, regime mean against virtual sensors, block resampling), writes to `results/tables/` and compares with `tables/` without overwriting it. `python -m pdm_cmaps.experiments.complementary --studies ...` runs only some of them. Status of each number: `TABELAS.md`.
 
 ## Reproducing the figures shown in the slides
 
