@@ -7,7 +7,7 @@ import argparse
 from pdm_cmaps.config import DEFAULT_RESULTS_DIR
 from pdm_cmaps.experiments.complementary import OUT_DIR, SUBSETS_ALL
 
-STUDIES = ("sensors", "failure_modes", "native", "exogeneity", "conformal", "decomposition", "blocks", "tables", "compare")
+STUDIES = ("sensors", "failure_modes", "native", "exogeneity", "conformal", "interval_width", "decomposition", "blocks", "tables", "compare")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -47,6 +47,10 @@ def main(argv: list[str] | None = None) -> int:
         from pdm_cmaps.experiments.rul.hyperparameters import HYPERPARAMETERS_DIR
 
         run_exp_a(args.seeds, work, OUT_DIR, HYPERPARAMETERS_DIR, args.jobs)  # tuned model + CQR + hysteresis
+    if "interval_width" in args.studies:
+        from pdm_cmaps.experiments.complementary import interval_width
+
+        interval_width.main(["--seeds", *seeds, "--jobs", jobs])  # reference model, width near failure
     if "decomposition" in args.studies:
         from pdm_cmaps.experiments.complementary import model_decomposition
 

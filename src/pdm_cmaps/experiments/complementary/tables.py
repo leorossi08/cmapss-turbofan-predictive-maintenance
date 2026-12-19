@@ -84,12 +84,10 @@ def tuned_vs_default(boost: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame(rows).sort_values(["Subset", "Ajustado_RMSE"])
 
 
-def interval_width(files: list[Path]) -> pd.DataFrame:
-    d = pd.concat([pd.read_csv(f) for f in files])
-    m = d[d.Method.str.contains("padrão")]
-    g = m.groupby("Subset")[ZONE_COLUMNS].agg(["mean", "std"])
+def interval_width(runs: pd.DataFrame) -> pd.DataFrame:
+    g = runs.groupby("Subset")[ZONE_COLUMNS].agg(["mean", "std"])
     g.columns = ["_".join(c) for c in g.columns]
-    g["Runs"] = m.groupby("Subset").size()
+    g["Runs"] = runs.groupby("Subset").size()
     return g.reset_index()
 
 
@@ -132,11 +130,11 @@ def build(out: Path) -> list[str]:
         d[~d.Estimator.isin(DIAGNOSTIC_ESTIMATORS)].to_csv(out / "decomposicao_regime_modelo.csv", index=False)
     else:
         missing.append("decomposicao_regime_modelo.csv <- results/injecao_modelos")
-    variants = sorted((RES / "monitoring_repeated/runs").glob("*/uncertainty_variants.csv"))
-    if variants:
-        interval_width(variants).to_csv(out / "conformal_largura_zona_critica.csv", index=False)
+    widths = RES / "complementary/interval_width_runs.csv"
+    if widths.exists():
+        interval_width(pd.read_csv(widths)).to_csv(out / "conformal_largura_zona_critica.csv", index=False)
     else:
-        missing.append("conformal_largura_zona_critica.csv <- results/monitoring_repeated/runs")
+        missing.append("conformal_largura_zona_critica.csv <- results/complementary/interval_width_runs.csv")
     return missing
 
 
