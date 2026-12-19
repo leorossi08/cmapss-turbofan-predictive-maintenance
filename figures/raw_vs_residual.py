@@ -12,17 +12,16 @@ import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 from pdm_cmaps.experiments.complementary import motor_traces  # noqa: E402
 from pdm_cmaps.reporting import viz_style as vs  # noqa: E402
+from _estilo import DPI, LARGURA, aplicar_estilo, inteiro, virgula  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 FIG, TAB, RES = HERE / "output", ROOT / "tables", ROOT / "results"
 SUBSETS = ("FD001", "FD002", "FD003", "FD004")
 MOTOR, JANELA = 88, 50  # o mesmo motor da figura dos desvios do envelope; janela saudável do pipeline nativo
-
-
-def _virgula(v: float, nd: int = 2) -> str:
-    return f"{v:.{nd}f}".replace(".", ",")
+MARCAS = ("o", "s", "^", "D", "v", "x")  # uma por condição de voo, para ler em preto e branco
 
 
 def bruto_vs_residuo() -> None:
@@ -30,24 +29,61 @@ def bruto_vs_residuo() -> None:
         motor_traces.main()
     d = pd.read_csv(motor_traces.OUT)
     d = d[d["unit_id"] == MOTOR].sort_values("cycle")
-    vs.apply_style()
-    fig, (a, b) = plt.subplots(2, 1, figsize=(8.4, 5.4), sharex=True)
-    a.scatter(d["cycle"], d["T50"], s=9, color=vs.SERIES[0])
-    a.set_ylabel("T50 medido (°R)", fontsize=10)
-    a.set_title("Sinal bruto: o que se vê é o regime de voo (cada faixa é um regime)", fontsize=10.5, loc="left", fontweight="bold")
-    b.axvspan(d["cycle"].min(), JANELA, color="#ecebe5", lw=0)
-    b.text(JANELA / 2, 0.93, "calibração", transform=b.get_xaxis_transform(), ha="center", va="top", fontsize=9, color=vs.INK_2)
+    fim = int(d["cycle"].max())
+    medias = d.groupby("regime_id")["T50"].mean().sort_values(ascending=False)
+    amplitude = medias.max() - medias.min()
+    media_movel = d["residual"].rolling(15, min_periods=5).mean()
+    desgaste = float(media_movel.iloc[-1])
+    assert motor_traces.HEALTHY_CYCLES == JANELA == 50, "a janela de calibração mudou"
+    assert len(medias) == 6, f"o texto fala em seis condições de voo; o motor tem {len(medias)}"
+    assert 20 <= desgaste <= 30, f"desgaste de {desgaste:.1f} °R fora da faixa de 20 a 30 °R citada no texto"
+
+    aplicar_estilo()
+    fig, (a, b) = plt.subplots(2, 1, figsize=(LARGURA, 6.3), sharex=True, gridspec_kw={"height_ratios": [1, 1.05]})
+
+    # médias muito próximas (menos de 15 °R) dividem a mesma faixa visual e o mesmo rótulo
+    grupos: list[list[float]] = []
+    for (regime, m), marca in zip(medias.items(), MARCAS):
+        g = d[d["regime_id"] == regime]
+        a.scatter(g["cycle"], g["T50"], s=13 if marca != "x" else 16, marker=marca, lw=0.9,
+                  color=vs.SERIES[0] if marca != "x" else vs.INK)
+        if grupos and grupos[-1][-1] - m < 15:
+            grupos[-1].append(m)
+        else:
+            grupos.append([m])
+    for g in grupos:
+        rotulo = " e ".join(f"{inteiro(v):,}".replace(",", ".") for v in g)
+        a.text(fim + 8, sum(g) / len(g), rotulo if len(g) == 1 else rotulo.replace(" e ", "\ne "), ha="left", va="center", fontsize=9, color=vs.INK)
+    a.text(fim + 8, medias.max() + 30, "média (°R)", ha="left", va="bottom", fontsize=9, color=vs.INK_2)
+    x_seta = 454
+    a.annotate("", xy=(x_seta, medias.max()), xytext=(x_seta, medias.min()), arrowprops=dict(arrowstyle="<->", color=vs.INK, lw=1.2, shrinkA=0, shrinkB=0))
+    a.text(x_seta + 7, (medias.max() + medias.min()) / 2, f"{inteiro(amplitude)} °R neste motor", rotation=90, ha="left", va="center", fontsize=9.5, fontweight="bold")
+    a.set_ylim(1005, 1470)
+    a.set_ylabel("T50 medido (°R)")
+    a.yaxis.set_major_formatter(lambda v, _: f"{v:,.0f}".replace(",", "."))
+    a.set_title("Sinal bruto: faixas das condições de voo (duas quase coincidem)", loc="left")
+
+    b.axvspan(0, JANELA, color="#e4e3dd", lw=0)
+    b.axvline(JANELA, color=vs.INK_2, lw=0.9, ls=":")
+    b.text(JANELA / 2, 45, f"janela\nciclos\n1–{JANELA}", ha="center", va="top", fontsize=9, color=vs.INK)
     b.axhline(0, color=vs.INK_2, lw=1)
-    b.scatter(d["cycle"], d["residual"], s=9, color="#b9b7ae", label="resíduo de cada voo")
-    b.plot(d["cycle"], d["residual"].rolling(15, min_periods=5).mean(), color=vs.SERIES[1], lw=2.4, label="média dos 15 voos anteriores")
-    b.set_ylabel("T50 medido − esperado (°R)", fontsize=10), b.set_xlabel("ciclo (voo)", fontsize=10)
-    b.set_title("Depois de remover o regime: aparece o desgaste (escala vertical ampliada)", fontsize=10.5, loc="left", fontweight="bold")
-    b.legend(loc="upper left", bbox_to_anchor=(0.16, 0.99), fontsize=9, frameon=False)
+    b.scatter(d["cycle"], d["residual"], s=9, color="#a9a79e", label="resíduo de cada voo")
+    b.plot(d["cycle"], media_movel, color=vs.SERIES[1], lw=2.4, label="média móvel de 15 voos")
+    b.plot([fim], [desgaste], marker="o", zorder=5, **vs.ring_marker_kwargs(vs.INK, 8))
+    b.plot([fim, x_seta + 5], [desgaste, desgaste], color=vs.INK, lw=0.9, ls=":")
+    b.plot([fim, x_seta + 5], [0, 0], color=vs.INK, lw=0.9, ls=":")
+    b.annotate("", xy=(x_seta, desgaste), xytext=(x_seta, 0), arrowprops=dict(arrowstyle="<->", color=vs.INK, lw=1.2, shrinkA=0, shrinkB=0))
+    b.text(x_seta + 7, desgaste / 2, f"desgaste: +{virgula(desgaste)} °R", rotation=90, ha="left", va="center", fontsize=9.5, fontweight="bold")
+    b.text(fim + 8, desgaste + 2, f"ciclo {fim}\n(fim de vida)", ha="left", va="bottom", fontsize=9)
+    b.set_ylim(-12, 47)
+    b.set_ylabel("T50 medido − esperado (°R)"), b.set_xlabel("ciclo (voo)")
+    b.set_title("Sem o regime: aparece o desgaste (escala ampliada)", loc="left")
+    b.legend(loc="upper left", bbox_to_anchor=(0.14, 1.0), frameon=False, handletextpad=0.5)
+    b.set_xlim(-6, 480), b.set_xticks(range(0, 401, 50))
     for ax in (a, b):
-        ax.tick_params(labelsize=9.5)
         vs.style_axes(ax)
-    fig.tight_layout()
-    fig.savefig(FIG / "F24_bruto_vs_residuo.png", dpi=200)
+    fig.tight_layout(h_pad=1.5)
+    fig.savefig(FIG / "F24_bruto_vs_residuo.png", dpi=DPI)
     plt.close(fig)
 
 

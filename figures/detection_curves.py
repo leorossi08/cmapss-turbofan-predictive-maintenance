@@ -18,50 +18,101 @@ import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 from pdm_cmaps.experiments.injection import detection_study as fds  # noqa: E402
 from pdm_cmaps.reporting import viz_style as vs  # noqa: E402
+from _estilo import DPI, LARGURA, aplicar_estilo, inteiro  # noqa: E402
 
 FIG = Path(__file__).resolve().parent / "output"
 H, SUBSET, BUDGET = 25, "FD004", 0.2
-SHORT = {fds.DET_MV: "MEWMA com regime", fds.DET_RAW_MV: "MEWMA sem regime", fds.DET_T50_NOGATE: "T50 com regime, sem portão",
-         fds.DET_RAW_T50: "T50 sem regime", fds.DET_T50: "T50 com regime, com portão"}
-STY = {fds.DET_MV: (vs.SERIES[1], "-", "o"), fds.DET_RAW_MV: (vs.SERIES[1], "--", "s"), fds.DET_T50_NOGATE: (vs.SERIES[2], "-", "^"),
-       fds.DET_RAW_T50: (vs.SERIES[0], "--", "D"), fds.DET_T50: (vs.SERIES[0], "-", "v")}
+SHORT = {fds.DET_MV: "MEWMA, regime descontado", fds.DET_RAW_MV: "MEWMA, sinal bruto", fds.DET_T50_NOGATE: "EWMA do T50, regime descontado",
+         fds.DET_RAW_T50: "EWMA do T50, sinal bruto", fds.DET_T50: "EWMA do T50 com portão"}
+# cor, traço, marcador, espessura: cada curva se distingue também em preto e branco
+STY = {fds.DET_MV: (vs.SERIES[1], "-", "o", 2.6), fds.DET_RAW_MV: (vs.SERIES[1], (0, (5, 2)), "s", 1.8), fds.DET_T50_NOGATE: (vs.SERIES[2], "-", "^", 1.8),
+       fds.DET_RAW_T50: (vs.SERIES[0], (0, (5, 2)), "D", 1.5), fds.DET_T50: (vs.SERIES[0], "-", "v", 1.2)}
 CASES = [("degrau", 0.10), ("rampa", 0.10), ("degrau", 0.25)]  # com o deslocamento em todos os detectores o degrau de 0,25 satura na MEWMA: os casos informativos são os de 0,10
+REFERENCIA = 80  # % de detecção usada no texto para a menor falha detectável
+
+
+def _espalhar(valores: list[float], folga: float, topo: float = 104.0) -> list[float]:
+    """Alturas dos rótulos do fim das curvas, afastadas entre si por pelo menos `folga`."""
+    ordem = sorted(range(len(valores)), key=lambda i: -valores[i])
+    pos, teto = list(valores), topo
+    for i in ordem:
+        pos[i] = min(valores[i], teto)
+        teto = pos[i] - folga
+    piso = 0.0
+    for i in reversed(ordem):
+        pos[i] = max(pos[i], piso)
+        piso = pos[i] + folga
+    return pos
 
 
 def cumulative(dl: pd.DataFrame) -> None:
-    vs.apply_style()
+    aplicar_estilo()
     cases = CASES  # mesmos casos e mesma ordem das curvas operacionais
-    fig, axes = plt.subplots(1, 3, figsize=(11.5, 4.9), sharey=True)
+    fig, axes = plt.subplots(3, 1, figsize=(LARGURA, 7.0), sharex=True)
     grid = np.arange(0, fds.POST_DET + 1)
+    fim, atraso = {}, None
     for ax, (kind, mag) in zip(axes, cases):
         for det in fds.DETECTORS:
             d = dl[(dl["Subset"] == SUBSET) & (dl["H"] == H) & (dl["kind"] == kind) & np.isclose(dl["magnitude"], mag) & (dl["t0"] == H + 10) & (dl["budget"] == BUDGET) & (dl["Detector"] == det)]
             if d.empty:
-                continue
+                raise ValueError(f"sem atrasos de {det} em {kind} {mag}")
             x = d["delay"].to_numpy()
-            col, ls, _ = STY[det]
+            col, ls, marca, lw = STY[det]
             curve = np.array([100 * np.mean(x <= g) for g in grid])
-            ax.step(grid, curve, where="post", color=col, ls=ls, lw=2.2, label=SHORT[det])
-            hit = np.flatnonzero(curve >= 50)
-            if len(hit):
-                ax.scatter([grid[hit[0]]], [50], s=50, color=col, zorder=6, edgecolor=vs.SURFACE, linewidth=1.5)
-        ax.axhline(50, color=vs.INK_2, lw=1, ls=":")
-        # o rótulo fica à direita, na faixa livre acima da linha de 50%; só na rampa de 0,10 a curva da MEWMA com regime sobe por ali, então vai à esquerda
-        if not (kind.startswith('ramp') and mag < 0.2):
-            ax.text(fds.POST_DET - 1, 51.5, "50% detectadas", ha="right", va="bottom", fontsize=10.5, color=vs.INK_2)
-        else:
-            ax.text(1, 52.5, "50% detectadas", ha="left", va="bottom", fontsize=10.5, color=vs.INK_2)
-        ax.set_title(f"{kind} de {f"{mag:.2f}".replace('.', ',')} da assinatura", fontsize=12.5, loc="left")
-        ax.set_xlabel("ciclos após o início da falha (t0)", fontsize=11), ax.set_ylim(0, 102)
-        ax.tick_params(labelsize=10.5)
+            deslocamento = list(STY).index(det) * 2
+            ax.step(grid, curve, where="post", color=col, ls=ls, lw=lw, label=SHORT[det], marker=marca, markevery=(5 + deslocamento, 12), ms=5)
+            fim[kind, mag, det] = float(curve[-1])
+            if (kind, mag, det) == ("degrau", 0.10, fds.DET_MV):
+                # o mesmo "atraso mediano" da tabela: mediana das séries detectadas em cada semente, média das sementes
+                med = float(d.groupby("Seed")["delay"].median().mean())
+                atraso = (med, float(curve[int(np.floor(med))]))
+
+        # fim de cada curva (poder), com rótulos afastados quando as curvas terminam juntas
+        dets = [det for det in fds.DETECTORS]
+        nomes: dict[int, list[str]] = {}
+        for det in dets:
+            nomes.setdefault(inteiro(fim[kind, mag, det]), []).append(det)
+        valores = [float(v) for v in nomes]
+        for (v, quem), y in zip(nomes.items(), _espalhar(valores, 14.0)):
+            cor = STY[quem[-1]][0]
+            forte = fds.DET_MV in quem
+            ax.plot([fds.POST_DET, fds.POST_DET + 2.2], [v, y], color=cor, lw=0.9, clip_on=False)
+            ax.text(fds.POST_DET + 2.6, y, f"{v}%", ha="left", va="center", fontsize=10, color=vs.INK, fontweight="bold" if forte else "normal",
+                    bbox=dict(boxstyle="square,pad=0.12", fc="white", ec=cor, lw=1.3 if forte else 0.9))
+        ax.axhline(REFERENCIA, color=vs.INK_2, lw=1, ls=":")
+        ax.set_title(f"{kind.capitalize()} de {inteiro(100 * mag)}% da assinatura", loc="left")
+        ax.set_ylim(0, 106), ax.set_yticks([0, 20, 40, 60, 80, 100])
         vs.style_axes(ax, grid="both")
-    axes[0].set_ylabel("séries detectadas até esse atraso (%)", fontsize=11)
+
+    # valores citados no texto e nas tabelas
+    f = lambda kind, mag, det: inteiro(fim[kind, mag, det])
+    assert [f("degrau", 0.10, d) for d in (fds.DET_RAW_MV, fds.DET_MV, fds.DET_RAW_T50, fds.DET_T50_NOGATE)] == [48, 88, 14, 32], "degrau de 10% difere da tabela"
+    assert [f("degrau", 0.25, d) for d in (fds.DET_RAW_MV, fds.DET_MV, fds.DET_RAW_T50, fds.DET_T50_NOGATE)] == [100, 100, 14, 95], "degrau de 25% difere da tabela"
+    assert fim["degrau", 0.10, fds.DET_MV] >= REFERENCIA > fim["degrau", 0.10, fds.DET_RAW_MV], "o texto diz que só com o regime descontado os 10% passam de 80%"
+    assert fim["degrau", 0.25, fds.DET_RAW_MV] >= REFERENCIA
+    assert fim["rampa", 0.10, fds.DET_MV] > max(fim["rampa", 0.10, d] for d in fds.DETECTORS if d != fds.DET_MV), "o texto diz que a MEWMA fica à frente também em rampas"
+    med, y_med = atraso
+    assert inteiro(med) == 22, f"atraso mediano calculado {med}, o texto cita 22 ciclos"
+
+    a = axes[0]
+    a.vlines(med, 0, y_med, color=vs.INK, lw=1.3, ls="-")
+    a.plot([med], [y_med], zorder=8, marker="o", **vs.ring_marker_kwargs(vs.INK, 9))
+    a.annotate(f"atraso mediano: {inteiro(med)} ciclos\n(entre as séries detectadas)", xy=(med, y_med), xytext=(36, 56), ha="left", va="center", fontsize=9.5, fontweight="bold",
+               arrowprops=dict(arrowstyle="-", color=vs.INK, lw=0.9, shrinkA=2, shrinkB=5))
+    for ax in axes:
+        ax.text(0.5, REFERENCIA + 1.5, f"{REFERENCIA}% detectadas", ha="left", va="bottom", fontsize=9, color=vs.INK_2) if ax is not axes[2] else \
+            ax.text(70, REFERENCIA - 2, f"{REFERENCIA}% detectadas", ha="right", va="top", fontsize=9, color=vs.INK_2)
+    axes[-1].set_xlabel("ciclos após o início da falha (t0)")
+    axes[-1].set_xlim(-1, fds.POST_DET + 9), axes[-1].set_xticks(range(0, fds.POST_DET + 1, 10))
+    fig.supylabel("séries detectadas até esse atraso (%)", fontsize=10, color=vs.INK_2)
     h, l = axes[0].get_legend_handles_labels()
-    fig.legend(h, l, loc="lower center", ncol=5, fontsize=10.5, frameon=False)
-    fig.tight_layout(rect=(0, 0.08, 1, 1.0))
-    fig.savefig(FIG / "F12_deteccao_acumulada.png", dpi=170, bbox_inches="tight", pad_inches=0.2)
+    ordem = [l.index(SHORT[d]) for d in (fds.DET_MV, fds.DET_RAW_MV, fds.DET_T50_NOGATE, fds.DET_RAW_T50, fds.DET_T50)]
+    fig.legend([h[i] for i in ordem], [l[i] for i in ordem], loc="lower center", ncol=2, fontsize=9.5, frameon=False, handlelength=3.2)
+    fig.tight_layout(rect=(0, 0.095, 1, 1.0), h_pad=1.2)
+    fig.savefig(FIG / "F12_deteccao_acumulada.png", dpi=DPI)
     plt.close(fig)
 
 
