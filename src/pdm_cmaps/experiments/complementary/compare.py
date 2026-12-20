@@ -79,26 +79,8 @@ def _network_means(new: pd.DataFrame, ref: pd.DataFrame) -> list[str]:
     return out
 
 
-def compare(new_path: Path, ref_path: Path) -> tuple[str, list[str]]:
-    """Status ('dentro da margem', 'fora, causa conhecida', 'FORA', ...) and the cells or rows outside the margin."""
-    new, ref = pd.read_csv(new_path), pd.read_csv(ref_path)
-    missing_cols = [c for c in ref.columns if c not in new.columns]
-    if missing_cols:
-        return f"FORA: colunas ausentes {missing_cols}", []
-    keys = _keys(ref)
-    only_network_rows = bool(len(ref)) and bool(_is_network(ref).all())  # e.g. tests of each network against XGBoost
-    networks: list[str] = []
-    if {"Seed", "RMSE_cap", "Model"} <= set(ref.columns):
-        networks = _network_means(new, ref)
-        new, ref = new[~_is_network(new)], ref[~_is_network(ref)]  # single seeds of the networks are not compared
-    elif "RMSE_cap_mean" in ref.columns:
-        net_ref = ref[_is_network(ref)]
-        if len(net_ref):
-            m = new[_is_network(new)].merge(net_ref, on=keys, suffixes=("", "_ref"))
-            tol = np.maximum(NETWORK_MIN_MARGIN, np.fmax(m["RMSE_cap_std"], m["RMSE_cap_std_ref"]).fillna(0))
-            bad = m[(m["RMSE_cap_mean"] - m["RMSE_cap_mean_ref"]).abs() > tol]
-            networks = [f"{r.Subset}/{r.Model}/{r.Config}: RMSE médio {r.RMSE_cap_mean:.2f} x {r.RMSE_cap_mean_ref:.2f}" for r in bad.itertuples()]
-        new, ref = new[~_is_network(new)], ref[~_is_network(ref)]
+def _cells(new: pd.DataFrame, ref: pd.DataFrame, keys: list[str]) -> list[str]:
+    """Rows matched by their keys; each measured column checked against its margin."""
     merged = new[ref.columns].copy().merge(ref, on=keys, how="right", suffixes=("", "_ref"), indicator=True)
     problems = [f"{len(merged) - (merged['_merge'] == 'both').sum()} linhas da referência sem par"] if (merged["_merge"] != "both").any() else []
     merged = merged[merged["_merge"] == "both"]
@@ -115,12 +97,34 @@ def compare(new_path: Path, ref_path: Path) -> tuple[str, list[str]]:
         bad = (d > abs_tol + rel_tol * np.abs(b)) & ~(np.isnan(a) & np.isnan(b))
         if bad.any():
             problems.append(f"{c}: {int(bad.sum())} células fora (maior diferença {np.nanmax(d[bad]):.4g}; margem ±{abs_tol:g} + {rel_tol:.0%})")
+    return problems
+
+
+def compare(new_path: Path, ref_path: Path) -> tuple[str, list[str]]:
+    """Status ('dentro da margem', 'fora, causa conhecida', 'FORA', ...) and the cells or rows outside the margin."""
+    new, ref = pd.read_csv(new_path), pd.read_csv(ref_path)
+    missing_cols = [c for c in ref.columns if c not in new.columns]
+    if missing_cols:
+        return f"FORA: colunas ausentes {missing_cols}", []
+    keys = _keys(ref)
+    networks: list[str] = []
+    if "Model" in ref.columns and _is_network(ref).any():
+        if {"Seed", "RMSE_cap"} <= set(ref.columns):
+            networks = _network_means(new, ref)  # single seeds of the networks are not compared
+        elif "RMSE_cap_mean" in ref.columns:
+            m = new[_is_network(new)].merge(ref[_is_network(ref)], on=keys, suffixes=("", "_ref"))
+            tol = np.maximum(NETWORK_MIN_MARGIN, np.fmax(m["RMSE_cap_std"], m["RMSE_cap_std_ref"]).fillna(0))
+            bad = m[(m["RMSE_cap_mean"] - m["RMSE_cap_mean_ref"]).abs() > tol]
+            networks = [f"{r.Subset}/{r.Model}/{r.Config}: RMSE médio {r.RMSE_cap_mean:.2f} x {r.RMSE_cap_mean_ref:.2f}" for r in bad.itertuples()]
+        else:  # other tables with network rows (tests against XGBoost, tuned x default): any excess is cause B/C
+            networks = _cells(new[_is_network(new)], ref[_is_network(ref)], keys)
+        new, ref = new[~_is_network(new)], ref[~_is_network(ref)]
+    problems = _cells(new, ref, keys) if len(ref) else []
+    if not problems and not networks:
+        return "dentro da margem", []
     if networks:
         problems.append(f"redes fora da margem ({NETWORK_CAUSE}): " + "; ".join(networks))
-    if not problems:
-        return "dentro da margem", []
-    only_networks = (len(problems) == 1 and networks) or only_network_rows
-    if new_path.name in KNOWN_CAUSES or only_networks:
+    if new_path.name in KNOWN_CAUSES or len(problems) == 1 and networks:
         return f"fora, causa conhecida ({KNOWN_CAUSES.get(new_path.name, NETWORK_CAUSE)})", problems
     return "FORA", problems
 
