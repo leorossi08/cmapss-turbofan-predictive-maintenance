@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import numpy as np
 
-DEFAULT_RUL_CAP = 125.0
+from pdm_cmaps.protocol import RUL_CAP
+
+DEFAULT_RUL_CAP = float(RUL_CAP)
 
 
 def fit_cqr_from_quantiles(

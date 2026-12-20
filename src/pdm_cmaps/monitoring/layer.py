@@ -44,8 +44,10 @@ from pdm_cmaps.monitoring.uncertainty import (
 )
 from pdm_cmaps.protocol import (
     CONFORMAL_ALPHA,
+    EWMA_ALPHA,
     HYSTERESIS_BAND,
     MEWMA_CALIBRATION_NATIVE,
+    PERSISTENCE_K,
     TEST_RATIO,
     TUNED_XGBOOST_PARAMS,
 )
@@ -205,8 +207,8 @@ def compute_fleet_alarms(train_df: pd.DataFrame, test_df: pd.DataFrame, subset: 
     virtual = VirtualSensor(
         target_sensor="T50",
         mode="exogenous",
-        ewma_alpha=0.10,
-        min_consecutive_breaches=2,
+        ewma_alpha=EWMA_ALPHA,
+        min_consecutive_breaches=PERSISTENCE_K,
         healthy_cycle_limit=healthy_cycle_limit,
         random_state=seed,
     )

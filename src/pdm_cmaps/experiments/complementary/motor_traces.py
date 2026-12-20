@@ -10,9 +10,9 @@ from pdm_cmaps.data.splits import split_engine_units
 from pdm_cmaps.detection.regime import RegimeDecoupler
 from pdm_cmaps.detection.virtual_sensor import VirtualSensor
 from pdm_cmaps.domain.rul import compute_piecewise_rul
-from pdm_cmaps.protocol import TEST_RATIO
+from pdm_cmaps.protocol import EWMA_ALPHA, H_NATIVE, SEEDS, TEST_RATIO
 
-SEED, HEALTHY_CYCLES = 42, 50
+SEED, HEALTHY_CYCLES = SEEDS[0], H_NATIVE
 # Not the versioned copy in results/monitoring_fd004/: the figures prefer this one when it exists.
 OUT = DEFAULT_RESULTS_DIR / "complementary" / "virtual_sensor_residuals_t50_h50.csv"
 
@@ -27,7 +27,7 @@ def main(out: Path = OUT) -> int:
 
     regimes = RegimeDecoupler(n_clusters=6, random_state=SEED).fit(train)
     sensor = VirtualSensor(
-        target_sensor="T50", mode="exogenous", ewma_alpha=0.10,
+        target_sensor="T50", mode="exogenous", ewma_alpha=EWMA_ALPHA,
         healthy_cycle_limit=HEALTHY_CYCLES, random_state=SEED,
     )
     healthy = regimes.transform(train[train.cycle <= HEALTHY_CYCLES])

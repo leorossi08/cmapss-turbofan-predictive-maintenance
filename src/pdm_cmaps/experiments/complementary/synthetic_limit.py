@@ -14,6 +14,7 @@ from pdm_cmaps.data.splits import split_engine_units
 from pdm_cmaps.detection.multivariate import MultivariateResidualMonitor
 from pdm_cmaps.detection.regime import RegimeDecoupler
 from pdm_cmaps.experiments.complementary.native_offset_outside import (CTRL_ID0, H_NATIVE, W_SPLIT, _control_far, _controls, _late_metrics)
+from pdm_cmaps.protocol import TEST_RATIO
 
 OUT_DEFAULT = DEFAULT_RESULTS_DIR / "mewma_calibracao_sintetica"
 ALPHAS = (0.05, 0.01, 0.0027)
@@ -42,7 +43,7 @@ def run_one(subset: str, seed: int, out: Path, H: int = H_NATIVE) -> pd.DataFram
         return pd.read_csv(path)
     frame = CMapssLoader().load(subset)
     frame["rul_true"] = frame.groupby("unit_id")["cycle"].transform("max") - frame["cycle"]
-    train_units, test_units = split_engine_units(frame, test_ratio=0.25, random_state=seed)
+    train_units, test_units = split_engine_units(frame, test_ratio=TEST_RATIO, random_state=seed)
     train_df, test_df = frame.loc[frame["unit_id"].isin(train_units)], frame.loc[frame["unit_id"].isin(test_units)]
     regimes = RegimeDecoupler(n_clusters=6 if subset.upper() in {"FD002", "FD004"} else 1, random_state=seed).fit(train_df)
     tr, te = regimes.transform(train_df), regimes.transform(test_df)

@@ -13,7 +13,7 @@ from pdm_cmaps.domain.rul import compute_piecewise_rul
 from pdm_cmaps.experiments.complementary import SUBSETS_ALL
 from pdm_cmaps.experiments.complementary.conformal_cqr import _oof_and_test_predictions
 from pdm_cmaps.monitoring.uncertainty import ConformalRULInterval, interval_metrics
-from pdm_cmaps.protocol import TEST_RATIO
+from pdm_cmaps.protocol import CONFORMAL_ALPHA, TEST_RATIO
 
 RUNS_FILE = DEFAULT_RESULTS_DIR / "complementary" / "interval_width_runs.csv"
 
@@ -27,7 +27,7 @@ def run_one(subset: str, seed: int, jobs: int) -> dict:
     test_df = frame.loc[frame["unit_id"].isin(test_units)].sort_values(["unit_id", "cycle"]).reset_index(drop=True)
     sensors = loader.informative_sensors(train_df)
     b = _oof_and_test_predictions("LightGBM (ref.)", None, None, train_df, test_df, sensors, seed, jobs)
-    conformal = ConformalRULInterval(alpha=0.10, n_bins=3).fit(b["tr_meta"]["RUL"], b["oof_point"])
+    conformal = ConformalRULInterval(alpha=CONFORMAL_ALPHA, n_bins=3).fit(b["tr_meta"]["RUL"], b["oof_point"])
     lower, upper = conformal.predict_interval(b["pred_point"])
     return {"Subset": subset, "Seed": seed, **interval_metrics(b["te_meta"]["RUL"], lower, upper)}
 

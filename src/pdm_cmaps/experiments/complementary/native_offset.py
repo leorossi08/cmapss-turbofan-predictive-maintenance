@@ -13,16 +13,16 @@ from pdm_cmaps.data.splits import split_engine_units
 from pdm_cmaps.detection.multivariate import MultivariateResidualMonitor
 from pdm_cmaps.detection.regime import RegimeDecoupler
 from pdm_cmaps.domain.rul import compute_piecewise_rul
+from pdm_cmaps.protocol import H_NATIVE, TEST_RATIO
 
 OUT_DEFAULT = DEFAULT_RESULTS_DIR / "native_mewma_offset"
-H_NATIVE = 50
 
 
 def run_one(subset: str, seed: int, H: int = H_NATIVE) -> list[dict]:
     loader = CMapssLoader()
     frame = loader.load(subset)
     frame["RUL"] = compute_piecewise_rul(frame)
-    train_units, test_units = split_engine_units(frame, test_ratio=0.25, random_state=seed)
+    train_units, test_units = split_engine_units(frame, test_ratio=TEST_RATIO, random_state=seed)
     train_df, test_df = frame.loc[frame["unit_id"].isin(train_units)], frame.loc[frame["unit_id"].isin(test_units)]
     regimes = RegimeDecoupler(n_clusters=6 if subset.upper() in {"FD002", "FD004"} else 1, random_state=seed).fit(train_df)
     tr, te = regimes.transform(train_df), regimes.transform(test_df)

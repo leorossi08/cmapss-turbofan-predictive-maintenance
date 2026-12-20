@@ -25,6 +25,7 @@ from pdm_cmaps.data.splits import split_engine_units
 from pdm_cmaps.detection.virtual_sensor import CANONICAL_EXOGENOUS_FEATURES, VirtualSensor
 from pdm_cmaps.detection.multivariate import MULTIVARIATE_SENSORS, MultivariateResidualMonitor
 from pdm_cmaps.detection.regime import RegimeDecoupler
+from pdm_cmaps.protocol import EWMA_ALPHA, PERSISTENCE_K, TEST_RATIO
 from pdm_cmaps.reporting import viz_style
 
 OUT_DEFAULT = DEFAULT_RESULTS_DIR / "injecao_de_falhas"
@@ -68,7 +69,7 @@ def load_world(subset: str, seed: int, H: int, loader: CMapssLoader | None = Non
     frame = loader.load(subset)
     frame["RUL"] = compute_piecewise_rul(frame)
     frame["rul_true"] = frame.groupby("unit_id")["cycle"].transform("max") - frame["cycle"]
-    train_units, test_units = split_engine_units(frame, test_ratio=0.25, random_state=seed)
+    train_units, test_units = split_engine_units(frame, test_ratio=TEST_RATIO, random_state=seed)
     train = frame.loc[frame["unit_id"].isin(train_units)]
     test = frame.loc[frame["unit_id"].isin(test_units)]
     n_regimes = 6 if subset.upper() in {"FD002", "FD004"} else 1
@@ -228,7 +229,7 @@ def generate(world: World, run_dir: Path, max_engines: int | None = None) -> dic
 def detect(world: World, run_dir: Path) -> pd.DataFrame:
     blind = pd.read_csv(run_dir / "dados_cegos" / "cego_deteccao.csv")
     tr, te = world.regimes.transform(world.train), world.regimes.transform(blind)
-    vs = VirtualSensor(target_sensor="T50", mode="exogenous", ewma_alpha=0.10, min_consecutive_breaches=2,
+    vs = VirtualSensor(target_sensor="T50", mode="exogenous", ewma_alpha=EWMA_ALPHA, min_consecutive_breaches=PERSISTENCE_K,
                        healthy_cycle_limit=world.H, random_state=world.seed)
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")

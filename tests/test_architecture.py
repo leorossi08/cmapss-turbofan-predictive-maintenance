@@ -152,3 +152,20 @@ def test_relative_import_parser_resolves_parent_layer():
         assert ("reporting", "..reporting", 2) in found
     finally:
         probe.unlink(missing_ok=True)
+
+
+def test_layer_defaults_match_the_frozen_protocol():
+    """domain/ and detection/ cannot import protocol.py, so their defaults are checked against it here."""
+    import inspect
+
+    from pdm_cmaps import protocol
+    from pdm_cmaps.detection.multivariate import MultivariateResidualMonitor
+    from pdm_cmaps.domain import schema
+
+    assert schema.DEFAULT_RUL_CAP == protocol.RUL_CAP
+    assert schema.DEFAULT_HEALTHY_CYCLE_LIMIT == protocol.H_NATIVE
+    assert schema.DEFAULT_RANDOM_STATE == protocol.SEEDS[0]
+    defaults = inspect.signature(MultivariateResidualMonitor.__init__).parameters
+    assert defaults["lam"].default == protocol.MEWMA_LAMBDA
+    assert defaults["alpha"].default == protocol.MEWMA_ALPHA
+    assert defaults["k"].default == protocol.PERSISTENCE_K
