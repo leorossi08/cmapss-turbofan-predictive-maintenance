@@ -12,9 +12,9 @@ from torch import nn
 from torch.utils.data import DataLoader, TensorDataset
 from sklearn.model_selection import GroupShuffleSplit
 
-from pdm_cmaps.modeling.determinism import deterministic
-from pdm_cmaps.modeling.networks import CNNRegressorNet, RNNRegressorNet, TransformerRegressorNet
-from pdm_cmaps.modeling.sequences import build_causal_engine_sequences, build_engine_sequences
+from pdm_cmapss.modeling.determinism import deterministic
+from pdm_cmapss.modeling.networks import CNNRegressorNet, RNNRegressorNet, TransformerRegressorNet
+from pdm_cmapss.modeling.sequences import build_causal_engine_sequences, build_engine_sequences
 
 
 def get_safe_device() -> torch.device:

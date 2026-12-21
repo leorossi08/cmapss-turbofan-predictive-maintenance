@@ -8,7 +8,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from pdm_cmaps.experiments.complementary import OUT_DIR, REFERENCE_DIR
+from pdm_cmapss.experiments.complementary import OUT_DIR, REFERENCE_DIR
 
 
 def compare(new: Path, ref: Path) -> str:

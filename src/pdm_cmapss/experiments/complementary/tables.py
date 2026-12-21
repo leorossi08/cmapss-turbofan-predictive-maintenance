@@ -11,9 +11,9 @@ import numpy as np
 import pandas as pd
 from scipy.stats import wilcoxon
 
-from pdm_cmaps.config import DEFAULT_RESULTS_DIR as RES
-from pdm_cmaps.experiments.complementary import OUT_DIR
-from pdm_cmaps.experiments.rul.hyperparameters import HYPERPARAMETERS_DIR
+from pdm_cmapss.config import DEFAULT_RESULTS_DIR as RES
+from pdm_cmapss.experiments.complementary import OUT_DIR
+from pdm_cmapss.experiments.rul.hyperparameters import HYPERPARAMETERS_DIR
 
 # name in tables/ -> file written by a step of the run, relative to results/
 COPIES = {
@@ -124,7 +124,7 @@ def build(out: Path) -> list[str]:
         missing.append("tabelas do benchmark <- results/benchmark_oficial/previsoes_oficial.csv")
     decomposition = RES / "injecao_modelos/tabelas/modelos_pareado_resumo.csv"
     if decomposition.exists():
-        from pdm_cmaps.experiments.complementary.model_decomposition import DIAGNOSTIC_ESTIMATORS
+        from pdm_cmapss.experiments.complementary.model_decomposition import DIAGNOSTIC_ESTIMATORS
 
         d = pd.read_csv(decomposition)
         d[~d.Estimator.isin(DIAGNOSTIC_ESTIMATORS)].to_csv(out / "decomposicao_regime_modelo.csv", index=False)

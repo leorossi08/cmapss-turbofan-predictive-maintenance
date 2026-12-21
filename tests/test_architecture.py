@@ -1,4 +1,4 @@
-"""Dependency rules between the layers of src/pdm_cmaps/, checked through the AST."""
+"""Dependency rules between the layers of src/pdm_cmapss/, checked through the AST."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-SRC = Path(__file__).resolve().parent.parent / "src" / "pdm_cmaps"
+SRC = Path(__file__).resolve().parent.parent / "src" / "pdm_cmapss"
 
 ROOT_UTILITIES = {"config", "protocol"}
 
@@ -23,24 +23,24 @@ ALLOWED_LAYER_IMPORTS: dict[str, set[str]] = {
 
 
 def _imported_layers(path: Path) -> set[tuple[str, str, int]]:
-    """(target layer, imported module, line) of each internal pdm_cmaps import in the file."""
+    """(target layer, imported module, line) of each internal pdm_cmapss import in the file."""
     rel = path.relative_to(SRC)
     tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
     found: set[tuple[str, str, int]] = set()
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
             for alias in node.names:
-                if alias.name == "pdm_cmaps":
+                if alias.name == "pdm_cmapss":
                     found.add(("root", alias.name, node.lineno))
-                elif alias.name.startswith("pdm_cmaps."):
+                elif alias.name.startswith("pdm_cmapss."):
                     parts = alias.name.split(".")
                     found.add((parts[1], alias.name, node.lineno))
         elif isinstance(node, ast.ImportFrom):
             if node.level == 0:
-                if node.module == "pdm_cmaps":
+                if node.module == "pdm_cmapss":
                     for alias in node.names:
-                        found.add((alias.name, f"pdm_cmaps.{alias.name}", node.lineno))
-                elif node.module and node.module.startswith("pdm_cmaps."):
+                        found.add((alias.name, f"pdm_cmapss.{alias.name}", node.lineno))
+                elif node.module and node.module.startswith("pdm_cmapss."):
                     parts = node.module.split(".")
                     found.add((parts[1], node.module, node.lineno))
             else:

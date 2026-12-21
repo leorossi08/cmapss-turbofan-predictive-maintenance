@@ -9,7 +9,7 @@ import pandas as pd
 def build_extra_models(seed: int) -> dict[str, tuple[str, object]]:
     """Modelos extras do benchmark, novos e sem ajuste."""
     # Imported here so that fit_predict works without PyTorch installed.
-    from pdm_cmaps.modeling.torch_models import PyTorchCNNModel, PyTorchRNNModel, PyTorchTransformerModel
+    from pdm_cmapss.modeling.torch_models import PyTorchCNNModel, PyTorchRNNModel, PyTorchTransformerModel
 
     return {
         "PyTorch CNN": ("deep", PyTorchCNNModel(seq_length=15, random_state=seed)),

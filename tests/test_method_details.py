@@ -7,7 +7,7 @@ import pytest
 
 # --- Section 4.2: charts
 def test_abs_ewma_starts_at_the_healthy_mean_of_abs_z_not_zero():
-    from pdm_cmaps.detection.spc import StatisticalAnomalyDetector
+    from pdm_cmapss.detection.spc import StatisticalAnomalyDetector
 
     det = StatisticalAnomalyDetector(ewma_alpha=0.10).calibrate(np.random.default_rng(0).normal(0, 1, 500))
     m = det.abs_z_mean
@@ -18,7 +18,7 @@ def test_abs_ewma_starts_at_the_healthy_mean_of_abs_z_not_zero():
 
 
 def test_mewma_uses_lambda_010_and_a_t2_quantile_limit_with_alpha_0027():
-    from pdm_cmaps.detection.multivariate import MultivariateResidualMonitor
+    from pdm_cmapss.detection.multivariate import MultivariateResidualMonitor
 
     mv = MultivariateResidualMonitor()
     assert (mv.lam, mv.alpha, mv.k) == (0.10, 0.0027, 2)
@@ -26,7 +26,7 @@ def test_mewma_uses_lambda_010_and_a_t2_quantile_limit_with_alpha_0027():
 
 # --- Sections 4.2 and 4.3 / Appendix A.3: models
 def test_virtual_sensor_uses_extra_trees_with_60_trees_and_depth_12():
-    from pdm_cmaps.detection.virtual_sensor import VirtualSensor
+    from pdm_cmapss.detection.virtual_sensor import VirtualSensor
 
     est = VirtualSensor().estimator
     assert type(est).__name__ == "ExtraTreesRegressor"
@@ -34,7 +34,7 @@ def test_virtual_sensor_uses_extra_trees_with_60_trees_and_depth_12():
 
 
 def test_nasa_loss_clips_the_difference_at_30_cycles_and_penalizes_late_errors_more():
-    from pdm_cmaps.modeling.gbdt import nasa_xgboost_objective
+    from pdm_cmapss.modeling.gbdt import nasa_xgboost_objective
 
     y = np.zeros(3)
     g_perto, h_perto = nasa_xgboost_objective(y, np.array([30.0, 60.0, 500.0]))
@@ -47,7 +47,7 @@ def test_nasa_loss_clips_the_difference_at_30_cycles_and_penalizes_late_errors_m
 
 def test_tuned_xgboost_fd004_protocol_matches_appendix_a3():
     """Appendix A.3 (Table A.3): FD004 tuned XGBoost uses regime standardization, window 50, 550 trees, depth 6."""
-    from pdm_cmaps import protocol as P
+    from pdm_cmapss import protocol as P
 
     assert set(P.TUNED_XGBOOST_PARAMS) == {"FD001", "FD002", "FD003", "FD004"}
     fd4 = P.TUNED_XGBOOST_PARAMS["FD004"]
@@ -62,7 +62,7 @@ def test_tuned_xgboost_fd004_protocol_matches_appendix_a3():
 
 # --- Section 4.3: conformal intervals
 def test_conformal_interval_is_clipped_to_zero_and_125():
-    from pdm_cmaps.monitoring.uncertainty import ConformalRULInterval
+    from pdm_cmapss.monitoring.uncertainty import ConformalRULInterval
 
     rng = np.random.default_rng(0)
     y = rng.uniform(0, 125, 600)

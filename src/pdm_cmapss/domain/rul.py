@@ -6,7 +6,7 @@ import pandas as pd
 import numpy as np
 from sklearn.metrics import average_precision_score, mean_absolute_error, mean_squared_error, r2_score
 
-from pdm_cmaps.domain.schema import DEFAULT_RUL_CAP
+from pdm_cmapss.domain.schema import DEFAULT_RUL_CAP
 
 
 

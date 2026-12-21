@@ -32,7 +32,7 @@ htmlcov/
 .hypothesis/
 
 # ── Generated outputs (reproducible) ──────────────────────────────────────
-# everything `python -m pdm_cmaps ...` writes; stays on the local machine
+# everything `python -m pdm_cmapss ...` writes; stays on the local machine
 /results/*
 # small versioned slice: inputs of figures/ (monograph figures) and reusable injection runs
 !/results/rul_trajectories/

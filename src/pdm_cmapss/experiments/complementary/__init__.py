@@ -1,6 +1,6 @@
 """Studies behind the remaining tables of the monograph and slides; they write to results/tables/."""
 
-from pdm_cmaps.config import DEFAULT_RESULTS_DIR, PROJECT_ROOT
+from pdm_cmapss.config import DEFAULT_RESULTS_DIR, PROJECT_ROOT
 
 OUT_DIR = DEFAULT_RESULTS_DIR / "tables"
 SUBSETS_ALL = ("FD001", "FD002", "FD003", "FD004")

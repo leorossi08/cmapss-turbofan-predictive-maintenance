@@ -26,7 +26,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from pdm_cmaps.protocol import CI_LEVEL, FAR_BUDGET, N_BOOTSTRAP, SEED_BOOTSTRAP
+from pdm_cmapss.protocol import CI_LEVEL, FAR_BUDGET, N_BOOTSTRAP, SEED_BOOTSTRAP
 
 
 @dataclass(frozen=True)

@@ -1,13 +1,13 @@
 """Pure domain rules: RUL target, metrics and schema."""
 
 import numpy as np
-from pdm_cmaps.domain.rul import (
+from pdm_cmapss.domain.rul import (
     clip_predictions,
     compute_piecewise_rul,
     evaluate_rul_predictions,
     nasa_scoring_function,
 )
-from pdm_cmaps.domain.schema import DEFAULT_RUL_CAP, SENSOR_COLUMNS
+from pdm_cmapss.domain.schema import DEFAULT_RUL_CAP, SENSOR_COLUMNS
 
 from factories import sample_frame
 
@@ -50,7 +50,7 @@ def test_clip_predictions_and_stratified_evaluation():
     assert metrics_clipped["RMSE"] <= metrics_unclipped["RMSE"] + 1e-6
 
     # critical zone (RUL < 50)
-    from pdm_cmaps.domain.rul import evaluate_stratified_rul
+    from pdm_cmapss.domain.rul import evaluate_stratified_rul
     strat = evaluate_stratified_rul(y_true, y_pred, critical_threshold=50.0)
     assert "overall" in strat
     assert "critical_zone" in strat
@@ -59,7 +59,7 @@ def test_clip_predictions_and_stratified_evaluation():
 
 def test_todo6_physical_directionality_schema():
     """Positive-drift, negative-drift and exogenous sensors are disjoint and have units."""
-    from pdm_cmaps.domain.schema import (
+    from pdm_cmapss.domain.schema import (
         EXOGENOUS_CONSTANT_SENSORS,
         NEGATIVE_DRIFT_SENSORS,
         POSITIVE_DRIFT_SENSORS,

@@ -2,7 +2,7 @@
 
 import numpy as np
 import pandas as pd
-from pdm_cmaps.domain.schema import COLUMNS, SENSOR_COLUMNS
+from pdm_cmapss.domain.schema import COLUMNS, SENSOR_COLUMNS
 
 
 def sample_frame(engine_count: int = 10) -> pd.DataFrame:
@@ -69,7 +69,7 @@ def make_synthetic_cmapss(
 def _toy_timeline(n_cycles: int = 80, anomaly_from: int | None = 40):
     import numpy as np
     import pandas as pd
-    from pdm_cmaps.monitoring.alerts import CriticalityPolicy, build_alert_timeline
+    from pdm_cmapss.monitoring.alerts import CriticalityPolicy, build_alert_timeline
 
     cycles = np.arange(1, n_cycles + 1)
     rul_true = np.clip(n_cycles - cycles, 0, 125).astype(float)

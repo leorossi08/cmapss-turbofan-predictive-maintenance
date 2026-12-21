@@ -11,12 +11,12 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from pdm_cmaps.config import DEFAULT_RESULTS_DIR
-from pdm_cmaps.data.loader import CMapssLoader
-from pdm_cmaps.domain.rul import compute_piecewise_rul
-from pdm_cmaps.domain.schema import DEFAULT_HEALTHY_CYCLE_LIMIT, SETTING_COLUMNS
-from pdm_cmaps.experiments.rul.hyperparameters import MODELS, NETS, montar_dados, montar_modelo, slug
-from pdm_cmaps.pipeline.extra_models import fit_predict
+from pdm_cmapss.config import DEFAULT_RESULTS_DIR
+from pdm_cmapss.data.loader import CMapssLoader
+from pdm_cmapss.domain.rul import compute_piecewise_rul
+from pdm_cmapss.domain.schema import DEFAULT_HEALTHY_CYCLE_LIMIT, SETTING_COLUMNS
+from pdm_cmapss.experiments.rul.hyperparameters import MODELS, NETS, montar_dados, montar_modelo, slug
+from pdm_cmapss.pipeline.extra_models import fit_predict
 
 WINDOWS = (10, 15, 20, 30, 40, 50, 60)
 # tentativas por modelo (redes são caras, ficam com menos)

@@ -11,20 +11,20 @@ import pandas as pd
 from sklearn.base import clone
 from sklearn.model_selection import GroupKFold
 
-from pdm_cmaps.data.features import CausalFeatureEngineer
-from pdm_cmaps.data.loader import CMapssLoader
-from pdm_cmaps.data.splits import split_engine_units
-from pdm_cmaps.detection.multivariate import MultivariateResidualMonitor
-from pdm_cmaps.detection.regime import RegimeDecoupler
-from pdm_cmaps.domain.rul import compute_piecewise_rul
-from pdm_cmaps.domain.schema import (
+from pdm_cmapss.data.features import CausalFeatureEngineer
+from pdm_cmapss.data.loader import CMapssLoader
+from pdm_cmapss.data.splits import split_engine_units
+from pdm_cmapss.detection.multivariate import MultivariateResidualMonitor
+from pdm_cmapss.detection.regime import RegimeDecoupler
+from pdm_cmapss.domain.rul import compute_piecewise_rul
+from pdm_cmapss.domain.schema import (
     DEFAULT_HEALTHY_CYCLE_LIMIT,
     DEFAULT_RUL_CAP,
     SETTING_COLUMNS,
 )
-from pdm_cmaps.experiments.rul.hyperparameters import montar_dados, montar_modelo
-from pdm_cmaps.modeling.registry import get_model_pool, grouped_oof
-from pdm_cmaps.monitoring.alerts import (
+from pdm_cmapss.experiments.rul.hyperparameters import montar_dados, montar_modelo
+from pdm_cmapss.modeling.registry import get_model_pool, grouped_oof
+from pdm_cmapss.monitoring.alerts import (
     CRITICAL,
     CriticalityPolicy,
     build_alert_timeline,
@@ -33,10 +33,10 @@ from pdm_cmaps.monitoring.alerts import (
     evaluate_strategies,
     strategy_names,
 )
-from pdm_cmaps.monitoring.layer import MEWMA_CALIBRATION_MONITORING, _policy_grid, compute_fleet_alarms
-from pdm_cmaps.monitoring.uncertainty import ConformalRULInterval, interval_metrics
-from pdm_cmaps.pipeline.extra_models import fit_predict
-from pdm_cmaps.protocol import TEST_RATIO
+from pdm_cmapss.monitoring.layer import MEWMA_CALIBRATION_MONITORING, _policy_grid, compute_fleet_alarms
+from pdm_cmapss.monitoring.uncertainty import ConformalRULInterval, interval_metrics
+from pdm_cmapss.pipeline.extra_models import fit_predict
+from pdm_cmapss.protocol import TEST_RATIO
 
 def fit_cqr_from_quantiles(
     y_cal: np.ndarray,

@@ -5,12 +5,12 @@ Referência: `Slides apresentação-tcc.pdf` (54 páginas, repositório de docum
 Para refazer as tabelas em `results/tables/` e compará-las com `tables/` (nunca são sobrescritas):
 
 ```bash
-python -m pdm_cmaps --steps monitoring detection bootstrap injection complementary --seeds 42 7 123
-python -m pdm_cmaps --steps benchmark --seeds 42 7 123        # quatro subconjuntos; várias horas
-python -m pdm_cmaps.experiments.complementary --studies tables compare
+python -m pdm_cmapss --steps monitoring detection bootstrap injection complementary --seeds 42 7 123
+python -m pdm_cmapss --steps benchmark --seeds 42 7 123        # quatro subconjuntos; várias horas
+python -m pdm_cmapss.experiments.complementary --studies tables compare
 ```
 
-`C.` abaixo é `python -m pdm_cmaps.experiments.complementary --studies`.
+`C.` abaixo é `python -m pdm_cmapss.experiments.complementary --studies`.
 
 Situação: **igual** = refeito e idêntico; **parcial** = a maior parte idêntica; **próximo** e **não bateu** = ver a observação (as letras apontam para a seção seguinte). Conferido em 18/12/2026.
 

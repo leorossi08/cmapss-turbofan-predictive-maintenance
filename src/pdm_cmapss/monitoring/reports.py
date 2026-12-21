@@ -5,7 +5,7 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from pdm_cmaps.monitoring.alerts import LEVEL_NAMES, CriticalityPolicy
+from pdm_cmapss.monitoring.alerts import LEVEL_NAMES, CriticalityPolicy
 
 ACTIONS = (
     "keep routine monitoring",

@@ -1,4 +1,4 @@
-# PdM-CMaps — final method
+# PdM-CMAPSS — final method
 
 Predictive maintenance on NASA C-MAPSS turbofans corresponding to the final monograph ([`cmapss-turbofan-monografia`](https://github.com/leorossi08/cmapss-turbofan-monografia)).
 
@@ -12,17 +12,17 @@ Blind fault injection and the engine-level bootstrap of Section 4.5 are included
 
 | Step | Module | What it does |
 |---|---|---|
-| 1 | `src/pdm_cmaps/detection/regime.py` | K-means on the 3 flight settings separates operating regimes (`K = 6` in FD002/FD004, `K = 1` in FD001/FD003) |
-| 2 | `src/pdm_cmaps/detection/virtual_sensor.py` | Extra Trees (60 trees, depth 12) per regime predicts healthy sensor readings from exogenous flight inputs; residual = actual − expected, with per-engine offset correction |
-| 3 | `src/pdm_cmaps/detection/spc.py` | Univariate EWMA of `|z|` on T50 (`λ = 0.10`, persistence `k = 2`) |
-| 4 | `src/pdm_cmaps/detection/multivariate.py` | 13-sensor MEWMA (`λ = 0.10`, `α = 0.0027`, `k = 2`, synthetic `T²` limit on real engines) |
-| 5 | `src/pdm_cmaps/monitoring/` | Tuned XGBoost RUL (regime-standardized causal features) + 90% CQR intervals (5-fold grouped OOF) + criticality levels with 5-cycle hysteresis, cost evaluation and factual alert reports |
+| 1 | `src/pdm_cmapss/detection/regime.py` | K-means on the 3 flight settings separates operating regimes (`K = 6` in FD002/FD004, `K = 1` in FD001/FD003) |
+| 2 | `src/pdm_cmapss/detection/virtual_sensor.py` | Extra Trees (60 trees, depth 12) per regime predicts healthy sensor readings from exogenous flight inputs; residual = actual − expected, with per-engine offset correction |
+| 3 | `src/pdm_cmapss/detection/spc.py` | Univariate EWMA of `|z|` on T50 (`λ = 0.10`, persistence `k = 2`) |
+| 4 | `src/pdm_cmapss/detection/multivariate.py` | 13-sensor MEWMA (`λ = 0.10`, `α = 0.0027`, `k = 2`, synthetic `T²` limit on real engines) |
+| 5 | `src/pdm_cmapss/monitoring/` | Tuned XGBoost RUL (regime-standardized causal features) + 90% CQR intervals (5-fold grouped OOF) + criticality levels with 5-cycle hysteresis, cost evaluation and factual alert reports |
 
-Frozen protocol parameters (Appendix A.2 and Table A.3) live in `src/pdm_cmaps/protocol.py`.
+Frozen protocol parameters (Appendix A.2 and Table A.3) live in `src/pdm_cmapss/protocol.py`.
 
 ## Order of execution
 
-`src/pdm_cmaps/__main__.py` is the table of contents of the project. `--steps` picks some of them:
+`src/pdm_cmapss/__main__.py` is the table of contents of the project. `--steps` picks some of them:
 
 | Step | What runs |
 |---|---|
@@ -44,8 +44,8 @@ python3 -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"            # or: make install
 
 make test                          # test suite (~25 s)
-python -m pdm_cmaps --steps monitoring --subsets FD004   # final method on one subset
-python -m pdm_cmaps                                      # every step, in order, seed 42 (hours; needs .[benchmark])
+python -m pdm_cmapss --steps monitoring --subsets FD004   # final method on one subset
+python -m pdm_cmapss                                      # every step, in order, seed 42 (hours; needs .[benchmark])
 ```
 
 Outputs are written to `results/final_method/<subset>/` (`tables/*.csv`, `tables/example_alert_messages.md`). `results/` is generated and ignored by git.
@@ -60,7 +60,7 @@ cd cmapss-turbofan-predictive-maintenance
 uv venv .venv
 uv pip install --python .venv/bin/python -e ".[dev]"
 .venv/bin/pytest
-.venv/bin/python -m pdm_cmaps --steps monitoring --subsets FD001
+.venv/bin/python -m pdm_cmapss --steps monitoring --subsets FD001
 ```
 
 Generated tables appear in `results/final_method/fd001/` (or `fd004/` when running `--subsets FD004`).
@@ -71,9 +71,9 @@ Blind fault injection with a sealed answer key, detectors compared at the same f
 
 ```bash
 # 1) inject faults and store the alarms of every detector (one run = subset + seed)
-python -m pdm_cmaps.experiments.injection.power_bootstrap collect --subsets FD004 --seeds 42 7 123 --jobs 3
+python -m pdm_cmapss.experiments.injection.power_bootstrap collect --subsets FD004 --seeds 42 7 123 --jobs 3
 # 2) bootstrap over the receiving engines (reads the stored alarms, trains nothing)
-python -m pdm_cmaps.experiments.injection.power_bootstrap analyse
+python -m pdm_cmapss.experiments.injection.power_bootstrap analyse
 ```
 
 Outputs: `results/injecao_deteccao_ic/principal/poder_ic.csv` (power with interval) and `contrastes_ic.csv` (paired differences, bootstrap p and Holm-adjusted p).
@@ -89,21 +89,21 @@ pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
 pip install -e ".[dev,benchmark]"
 
 # official test with the hyperparameters already chosen (data/hiperparametros/), 3 seeds
-python -m pdm_cmaps.experiments.rul.official_benchmark --part tuned --subsets FD004 --output-dir results/benchmark_oficial_tuned
+python -m pdm_cmapss.experiments.rul.official_benchmark --part tuned --subsets FD004 --output-dir results/benchmark_oficial_tuned
 # default (reference) hyperparameters, 5 seeds: --part main; networks in 4 configurations: --part extras; boosting by regime: --part boosting
 ```
 
-The hyperparameter *search* (Optuna) is optional (`pip install -e ".[search]"`, then `python -m pdm_cmaps.experiments.rul.hyperparameter_search`); the default run only uses its stored result, since a new search may choose other values. MiniRocket is not used in the monograph and is not included.
+The hyperparameter *search* (Optuna) is optional (`pip install -e ".[search]"`, then `python -m pdm_cmapss.experiments.rul.hyperparameter_search`); the default run only uses its stored result, since a new search may choose other values. MiniRocket is not used in the monograph and is not included.
 
 **What was checked.** FD001, seed 42, `--part tuned`: the 7 tabular models (Ridge, Random Forest, XGBoost, XGBoost NASA, LightGBM, CatBoost, MLP) reproduce the monograph's `tables/rul_ajustado_metricas_por_semente.csv` exactly (RMSE equal to 6 decimals). The 3 PyTorch networks differ (e.g. LSTM RMSE 11.70 vs 12.67 on an Intel Xeon): they are not guaranteed to repeat: some rows rerun on AMD EPYC (check with `lscpu`) still differed by up to 0.9 cycle. `--device cuda` runs the tuned networks on a GPU, much faster, with differences usually below 2 cycles. Full comparison: `TABELAS.md`.
 
 ## Remaining tables
 
 ```bash
-python -m pdm_cmaps --steps complementary --seeds 42 7 123 --jobs 4   # needs CatBoost (pip install catboost==1.2.10)
+python -m pdm_cmapss --steps complementary --seeds 42 7 123 --jobs 4   # needs CatBoost (pip install catboost==1.2.10)
 ```
 
-Runs `experiments/complementary/` (sensor changes, failure modes, original engines with and without the engine offset, virtual sensor without P15 and epr, tuned model with CQR, regime mean against virtual sensors, block resampling), writes to `results/tables/` and compares with `tables/` without overwriting it. `python -m pdm_cmaps.experiments.complementary --studies ...` runs only some of them. Status of each number: `TABELAS.md`.
+Runs `experiments/complementary/` (sensor changes, failure modes, original engines with and without the engine offset, virtual sensor without P15 and epr, tuned model with CQR, regime mean against virtual sensors, block resampling), writes to `results/tables/` and compares with `tables/` without overwriting it. `python -m pdm_cmapss.experiments.complementary --studies ...` runs only some of them. Status of each number: `TABELAS.md`.
 
 ## Reproducing the figures shown in the slides
 
@@ -115,7 +115,7 @@ python figures/generate.py --todas   # needs the steps detection and complementa
 ## Layout
 
 ```
-src/pdm_cmaps/
+src/pdm_cmapss/
   __main__.py    runs every step in order
   protocol.py    frozen protocol constants and tuned XGBoost hyperparameters
   config.py      repository paths

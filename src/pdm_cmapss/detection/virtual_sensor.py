@@ -9,8 +9,8 @@ from sklearn.base import clone
 from sklearn.ensemble import ExtraTreesRegressor
 from sklearn.model_selection import GroupKFold
 
-from pdm_cmaps.detection.spc import StatisticalAnomalyDetector, persistent_alarm_starts, summarize_fleet
-from pdm_cmaps.domain.schema import DEFAULT_HEALTHY_CYCLE_LIMIT
+from pdm_cmapss.detection.spc import StatisticalAnomalyDetector, persistent_alarm_starts, summarize_fleet
+from pdm_cmapss.domain.schema import DEFAULT_HEALTHY_CYCLE_LIMIT
 
 
 

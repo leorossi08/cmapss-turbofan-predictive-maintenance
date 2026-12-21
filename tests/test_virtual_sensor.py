@@ -2,7 +2,7 @@
 
 import numpy as np
 import pandas as pd
-from pdm_cmaps.detection.virtual_sensor import VirtualSensor
+from pdm_cmapss.detection.virtual_sensor import VirtualSensor
 
 from factories import make_synthetic_cmapss
 
@@ -18,7 +18,7 @@ def _mewma_offset_world(n_engines=10, seed=3):
 
 def test_canonical_exogenous_virtual_sensor_and_fallback():
     """The virtual sensor uses exogenous inputs and falls back in sparse regimes."""
-    from pdm_cmaps.detection.virtual_sensor import (
+    from pdm_cmapss.detection.virtual_sensor import (
         CANONICAL_EXOGENOUS_FEATURES,
         VirtualSensor,
     )
@@ -42,7 +42,7 @@ def test_canonical_exogenous_virtual_sensor_and_fallback():
 
 def test_todo4_virtual_sensor_strictly_exogenous():
     """In exogenous mode, feature_cols only has exogenous inputs."""
-    from pdm_cmaps.detection.virtual_sensor import CANONICAL_EXOGENOUS_FEATURES
+    from pdm_cmapss.detection.virtual_sensor import CANONICAL_EXOGENOUS_FEATURES
     train_df = make_synthetic_cmapss(n_engines=4, seed=42)
     train_df["regime_id"] = 0
     vs = VirtualSensor(target_sensor="T50", mode="exogenous")
@@ -57,7 +57,7 @@ def test_todo4_virtual_sensor_strictly_exogenous():
 
 def test_virtual_sensor_engine_offset_removes_engine_to_engine_shift():
     """With engine_offset=True each engine's z is centered on zero in the window."""
-    from pdm_cmaps.detection.virtual_sensor import VirtualSensor
+    from pdm_cmapss.detection.virtual_sensor import VirtualSensor
 
     df = make_synthetic_cmapss(n_engines=10, seed=3)
     rng = np.random.default_rng(3)
@@ -82,7 +82,7 @@ def test_virtual_sensor_engine_offset_removes_engine_to_engine_shift():
 
 def test_virtual_sensor_engine_offset_is_per_regime_and_keeps_single_regime_behaviour():
     """With several regimes the offset is per (engine, regime)."""
-    from pdm_cmaps.detection.virtual_sensor import VirtualSensor
+    from pdm_cmapss.detection.virtual_sensor import VirtualSensor
 
     vs = VirtualSensor(target_sensor="T50", healthy_cycle_limit=20, engine_offset=True)
     z = pd.DataFrame({"unit_id": [1] * 8, "cycle": [1, 2, 3, 4, 5, 6, 7, 8], "regime_id": [0, 0, 0, 0, 1, 1, 1, 9],
@@ -98,7 +98,7 @@ def test_mewma_engine_offset_removes_engine_level():
     """With engine_offset, each engine's z has mean 0 over the first H cycles (per regime)."""
     import numpy as np
     import pandas as pd
-    from pdm_cmaps.detection.multivariate import MultivariateResidualMonitor
+    from pdm_cmapss.detection.multivariate import MultivariateResidualMonitor
 
     assert MultivariateResidualMonitor().engine_offset is True  # main-protocol default since 2026-11-18
     assert MultivariateResidualMonitor(engine_offset=False).engine_offset is False
@@ -119,7 +119,7 @@ def test_mewma_engine_offset_removes_engine_level():
 
 def test_mewma_out_of_window_offset_calibrates_and_measures_after_the_offset_window():
     """With offset_window < H, μ, Σ and the limit come only from cycles (W, H]."""
-    from pdm_cmaps.detection.multivariate import MultivariateResidualMonitor
+    from pdm_cmapss.detection.multivariate import MultivariateResidualMonitor
 
     train, test = _mewma_offset_world()
     H, W = 30, 15
@@ -139,7 +139,7 @@ def test_mewma_out_of_window_offset_calibrates_and_measures_after_the_offset_win
 
 
 def test_virtual_sensor_out_of_window_calibration_uses_only_cycles_after_the_offset_window():
-    from pdm_cmaps.detection.virtual_sensor import VirtualSensor
+    from pdm_cmapss.detection.virtual_sensor import VirtualSensor
 
     train, test = _mewma_offset_world()
     H, W = 30, 15

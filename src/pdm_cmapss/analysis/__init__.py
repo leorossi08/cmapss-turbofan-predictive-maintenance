@@ -1,6 +1,6 @@
 """Statistical analysis of detector comparisons (engine-level bootstrap, Holm correction)."""
 
-from pdm_cmaps.analysis.bootstrap import (
+from pdm_cmapss.analysis.bootstrap import (
     DetectorAlarms,
     EngineRun,
     bootstrap_power,

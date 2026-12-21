@@ -12,10 +12,10 @@ from pathlib import Path
 
 import pandas as pd
 
-from pdm_cmaps.config import PROJECT_ROOT
-from pdm_cmaps.data.features import CausalFeatureEngineer
-from pdm_cmaps.domain.schema import DEFAULT_HEALTHY_CYCLE_LIMIT, SETTING_COLUMNS
-from pdm_cmaps.modeling.registry import get_model
+from pdm_cmapss.config import PROJECT_ROOT
+from pdm_cmapss.data.features import CausalFeatureEngineer
+from pdm_cmapss.domain.schema import DEFAULT_HEALTHY_CYCLE_LIMIT, SETTING_COLUMNS
+from pdm_cmapss.modeling.registry import get_model
 
 HYPERPARAMETERS_DIR = PROJECT_ROOT / "data" / "hiperparametros"
 NETS = ("PyTorch RNN (LSTM)", "PyTorch CNN", "PyTorch Transformer")
@@ -53,7 +53,7 @@ def montar_modelo(model: str, params: dict, seed: int, device: str = "cpu", n_jo
         return "sklearn", get_model("catboost", seed, n_jobs=n_jobs, **h, **extra)
     if model == "MLP":
         return "sklearn", get_model("mlp", seed, **h)
-    from pdm_cmaps.modeling.torch_models import PyTorchCNNModel, PyTorchRNNModel, PyTorchTransformerModel
+    from pdm_cmapss.modeling.torch_models import PyTorchCNNModel, PyTorchRNNModel, PyTorchTransformerModel
 
     cls = {"PyTorch RNN (LSTM)": PyTorchRNNModel, "PyTorch CNN": PyTorchCNNModel, "PyTorch Transformer": PyTorchTransformerModel}[model]
     return "deep", cls(seq_length=params["window"], random_state=seed, device=device, **h)
@@ -61,7 +61,7 @@ def montar_modelo(model: str, params: dict, seed: int, device: str = "cpu", n_jo
 
 def montar_dados(train: pd.DataFrame, evalf: pd.DataFrame, sensors: list[str], n_regimes: int, params: dict):
     """(treino, avaliação, colunas) prontos para `fit_predict`; tudo ajustado só no treino."""
-    from pdm_cmaps.experiments.rul.official_benchmark import _regime_frames
+    from pdm_cmapss.experiments.rul.official_benchmark import _regime_frames
 
     if params["representation"] == "regime":
         tr, ev, cols = _regime_frames(train, evalf, sensors, n_regimes)

@@ -4,8 +4,8 @@ import numpy as np
 from sklearn.ensemble import ExtraTreesRegressor
 
 from factories import sample_frame
-from pdm_cmaps.domain.rul import compute_piecewise_rul
-from pdm_cmaps.modeling.registry import get_model, get_model_pool, grouped_oof
+from pdm_cmapss.domain.rul import compute_piecewise_rul
+from pdm_cmapss.modeling.registry import get_model, get_model_pool, grouped_oof
 
 
 def test_grouped_oof_covers_rows_without_engine_leakage():
@@ -38,7 +38,7 @@ def test_model_pool_keeps_monograph_tabular_models():
 
 def test_xgboost_nasa_loss_starts_from_training_mean_and_beats_mean_baseline():
     """The NASA XGBoost starts at the training mean RUL (base_score), not 0.5."""
-    from pdm_cmaps.modeling.gbdt import XGBoostNasaRegressor
+    from pdm_cmapss.modeling.gbdt import XGBoostNasaRegressor
 
     rng = np.random.default_rng(0)
     x = rng.normal(size=(400, 4))

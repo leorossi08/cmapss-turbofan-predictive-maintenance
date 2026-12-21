@@ -13,9 +13,9 @@ from sklearn.neural_network import MLPRegressor
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
-from pdm_cmaps.domain.rul import regression_metrics
-from pdm_cmaps.domain.schema import DEFAULT_RANDOM_STATE
-from pdm_cmaps.modeling.gbdt import XGBoostNasaRegressor
+from pdm_cmapss.domain.rul import regression_metrics
+from pdm_cmapss.domain.schema import DEFAULT_RANDOM_STATE
+from pdm_cmapss.modeling.gbdt import XGBoostNasaRegressor
 
 
 def _pop_tree_size(kwargs: dict) -> tuple[int, int]:

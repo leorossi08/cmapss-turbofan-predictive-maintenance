@@ -6,9 +6,9 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
-from pdm_cmaps import protocol as P
-from pdm_cmaps.data.loader import CMapssLoader
-from pdm_cmaps.data.splits import split_engine_units
+from pdm_cmapss import protocol as P
+from pdm_cmapss.data.loader import CMapssLoader
+from pdm_cmapss.data.splits import split_engine_units
 
 ROOT = Path(__file__).resolve().parent.parent
 FROZEN_SPLIT = Path(__file__).resolve().parent / "fixtures" / "engine_split.csv"

@@ -6,8 +6,8 @@ import pytest
 
 torch = pytest.importorskip("torch", reason="needs the optional benchmark dependencies: pip install -e '.[benchmark]'")
 
-from pdm_cmaps.modeling.determinism import deterministic_torch
-from pdm_cmaps.modeling.torch_models import PyTorchCNNModel, PyTorchRNNModel, PyTorchTransformerModel
+from pdm_cmapss.modeling.determinism import deterministic_torch
+from pdm_cmapss.modeling.torch_models import PyTorchCNNModel, PyTorchRNNModel, PyTorchTransformerModel
 from factories import make_synthetic_cmapss
 
 FEATURES = ["T24", "T30", "T50", "P30", "Nf", "Nc"]

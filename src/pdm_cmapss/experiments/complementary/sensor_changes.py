@@ -7,9 +7,9 @@ from pathlib import Path
 
 import pandas as pd
 
-from pdm_cmaps.data.loader import CMapssLoader
-from pdm_cmaps.detection.multivariate import MULTIVARIATE_SENSORS
-from pdm_cmaps.experiments.complementary import OUT_DIR
+from pdm_cmapss.data.loader import CMapssLoader
+from pdm_cmapss.detection.multivariate import MULTIVARIATE_SENSORS
+from pdm_cmapss.experiments.complementary import OUT_DIR
 
 EARLY, LAST = 20, 5
 

@@ -8,19 +8,19 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from pdm_cmaps.analysis.bootstrap import DetectorAlarms, EngineRun, bootstrap_power, holm, paired_contrast, power_interval
-from pdm_cmaps.analysis.bootstrap import point_power as mean_point_power
-from pdm_cmaps.config import DEFAULT_RESULTS_DIR
-from pdm_cmaps.data.loader import CMapssLoader
-from pdm_cmaps.experiments.injection.detection_study import (ADOPTED_H, BUDGETS, DET_IFOREST, DET_MV, DET_RAW_MV, DET_RAW_T50, DET_T50_NOGATE, DET_T50_SIGNED,
+from pdm_cmapss.analysis.bootstrap import DetectorAlarms, EngineRun, bootstrap_power, holm, paired_contrast, power_interval
+from pdm_cmapss.analysis.bootstrap import point_power as mean_point_power
+from pdm_cmapss.config import DEFAULT_RESULTS_DIR
+from pdm_cmapss.data.loader import CMapssLoader
+from pdm_cmapss.experiments.injection.detection_study import (ADOPTED_H, BUDGETS, DET_IFOREST, DET_MV, DET_RAW_MV, DET_RAW_T50, DET_T50_NOGATE, DET_T50_SIGNED,
                                                          DETECTORS, EXTRA_DETECTORS, alarm_matrix, build_series, extra_scores, score_all)
-from pdm_cmaps.experiments.injection.blind_injection import load_world
+from pdm_cmapss.experiments.injection.blind_injection import load_world
 
 OUT_DEFAULT = DEFAULT_RESULTS_DIR / "injecao_deteccao_ic"
 BUDGET = BUDGETS[0]
 CONFIGS = {"principal": dict(engine_offset=True, mewma_offset=True, versioned="injecao_deteccao"),
            "so_t50": dict(engine_offset=True, mewma_offset=False, versioned="injecao_deteccao_offset_so_t50")}
-from pdm_cmaps.protocol import N_BOOTSTRAP as N_BOOT, SEED_BOOTSTRAP as SEED_BOOT  # noqa: E402  (4000 replicates; fixed resampling seed)
+from pdm_cmapss.protocol import N_BOOTSTRAP as N_BOOT, SEED_BOOTSTRAP as SEED_BOOT  # noqa: E402  (4000 replicates; fixed resampling seed)
 
 # Contrastes (A - B) e família de cada um; Holm corrige dentro da família
 CONTRASTS = {

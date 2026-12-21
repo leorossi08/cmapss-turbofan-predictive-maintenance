@@ -7,12 +7,12 @@ from pathlib import Path
 
 import pandas as pd
 
-from pdm_cmaps.config import DEFAULT_RESULTS_DIR
-from pdm_cmaps.data.loader import CMapssLoader
-from pdm_cmaps.data.splits import split_engine_units
-from pdm_cmaps.detection.multivariate import MultivariateResidualMonitor
-from pdm_cmaps.detection.regime import RegimeDecoupler
-from pdm_cmaps.domain.rul import compute_piecewise_rul
+from pdm_cmapss.config import DEFAULT_RESULTS_DIR
+from pdm_cmapss.data.loader import CMapssLoader
+from pdm_cmapss.data.splits import split_engine_units
+from pdm_cmapss.detection.multivariate import MultivariateResidualMonitor
+from pdm_cmapss.detection.regime import RegimeDecoupler
+from pdm_cmapss.domain.rul import compute_piecewise_rul
 
 OUT_DEFAULT = DEFAULT_RESULTS_DIR / "native_mewma_offset"
 H_NATIVE = 50

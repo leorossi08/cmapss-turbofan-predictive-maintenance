@@ -9,11 +9,11 @@ import numpy as np
 import pandas as pd
 from sklearn.cluster import KMeans
 
-from pdm_cmaps.data.loader import CMapssLoader
-from pdm_cmaps.detection.multivariate import MULTIVARIATE_SENSORS
-from pdm_cmaps.detection.regime import RegimeDecoupler
-from pdm_cmaps.domain.schema import DEFAULT_HEALTHY_CYCLE_LIMIT
-from pdm_cmaps.experiments.complementary import OUT_DIR
+from pdm_cmapss.data.loader import CMapssLoader
+from pdm_cmapss.detection.multivariate import MULTIVARIATE_SENSORS
+from pdm_cmapss.detection.regime import RegimeDecoupler
+from pdm_cmapss.domain.schema import DEFAULT_HEALTHY_CYCLE_LIMIT
+from pdm_cmapss.experiments.complementary import OUT_DIR
 
 
 def _engine_eol_vectors(

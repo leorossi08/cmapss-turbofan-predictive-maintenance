@@ -5,7 +5,7 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from pdm_cmaps.analysis.bootstrap import (
+from pdm_cmapss.analysis.bootstrap import (
     DetectorAlarms,
     EngineRun,
     bootstrap_power,

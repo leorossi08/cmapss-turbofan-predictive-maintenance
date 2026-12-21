@@ -1,4 +1,4 @@
-"""Runs the whole project in order: `python -m pdm_cmaps [--subsets FD004] [--steps monitoring figures]`."""
+"""Runs the whole project in order: `python -m pdm_cmapss [--subsets FD004] [--steps monitoring figures]`."""
 
 from __future__ import annotations
 
@@ -7,8 +7,8 @@ import subprocess
 import sys
 from pathlib import Path
 
-from pdm_cmaps.config import DEFAULT_RESULTS_DIR, PROJECT_ROOT
-from pdm_cmaps.domain.schema import DEFAULT_HEALTHY_CYCLE_LIMIT, DEFAULT_RANDOM_STATE
+from pdm_cmapss.config import DEFAULT_RESULTS_DIR, PROJECT_ROOT
+from pdm_cmapss.domain.schema import DEFAULT_HEALTHY_CYCLE_LIMIT, DEFAULT_RANDOM_STATE
 
 SUBSETS = ("FD001", "FD002", "FD003", "FD004")
 STEPS = ("monitoring", "benchmark", "detection", "bootstrap", "injection", "complementary", "figures")
@@ -29,7 +29,7 @@ def main(argv: list[str] | None = None) -> int:
 
     # Imports live inside each step: the benchmark needs PyTorch and CatBoost, the other steps do not.
     if "monitoring" in args.steps:
-        from pdm_cmaps.monitoring import layer
+        from pdm_cmapss.monitoring import layer
 
         # Regimes, virtual sensor, EWMA/MEWMA, XGBoost RUL, CQR intervals and alerts of each subset.
         for subset in subsets:
@@ -41,7 +41,7 @@ def main(argv: list[str] | None = None) -> int:
         layer.main([*runs, "--jobs", jobs])
 
     if "benchmark" in args.steps:
-        from pdm_cmaps.experiments.rul import official_benchmark
+        from pdm_cmapss.experiments.rul import official_benchmark
 
         reference = ["--output-dir", str(DEFAULT_RESULTS_DIR / "benchmark_oficial")]
         tuned = ["--output-dir", str(DEFAULT_RESULTS_DIR / "benchmark_oficial_tuned")]
@@ -58,13 +58,13 @@ def main(argv: list[str] | None = None) -> int:
             official_benchmark.main(["--aggregate-only", *folder])
 
     if "detection" in args.steps:
-        from pdm_cmaps.experiments.injection import detection_study
+        from pdm_cmapss.experiments.injection import detection_study
 
         # Detectors compared on injected faults at the same false-alarm rate.
         detection_study.main([*runs, "--windows", "25", "35", "50", "--jobs", jobs])
 
     if "bootstrap" in args.steps:
-        from pdm_cmaps.experiments.injection import power_bootstrap
+        from pdm_cmapss.experiments.injection import power_bootstrap
 
         for config in ("principal", "so_t50"):  # engine offset on every detector, then on T50 only
             # Alarms of every detector for each subset and seed.
@@ -73,21 +73,21 @@ def main(argv: list[str] | None = None) -> int:
             power_bootstrap.main(["analyse", "--config", config])
 
     if "injection" in args.steps:
-        from pdm_cmaps.experiments.injection import blind_injection
+        from pdm_cmapss.experiments.injection import blind_injection
 
         # Blind fault injection: do detectors and RUL models react to a fault only we know about?
         for subset in subsets:
             blind_injection.main(["--subset", subset, "--seed", str(args.seeds[0])])
 
     if "complementary" in args.steps:
-        from pdm_cmaps.experiments.complementary.__main__ import main as complementary
+        from pdm_cmapss.experiments.complementary.__main__ import main as complementary
 
         # Remaining tables of the monograph and slides, written to results/tables/ and compared with tables/.
         complementary(["--seeds", *map(str, args.seeds), "--jobs", jobs])
 
     if "figures" in args.steps:
         # Data figures of the monograph (the detection curve needs the FD004 detection step).
-        from pdm_cmaps.experiments.complementary import motor_traces
+        from pdm_cmapss.experiments.complementary import motor_traces
 
         motor_traces.main()  # input of Figures 1.1 and 5.4
         subprocess.run([sys.executable, str(PROJECT_ROOT / "figures" / "generate.py"), "--todas"], check=True)

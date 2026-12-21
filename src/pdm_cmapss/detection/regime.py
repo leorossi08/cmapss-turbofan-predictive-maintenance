@@ -9,7 +9,7 @@ from sklearn.metrics import calinski_harabasz_score, silhouette_score
 from sklearn.mixture import GaussianMixture
 from sklearn.preprocessing import StandardScaler
 
-from pdm_cmaps.domain.schema import DEFAULT_RANDOM_STATE, SETTING_COLUMNS
+from pdm_cmapss.domain.schema import DEFAULT_RANDOM_STATE, SETTING_COLUMNS
 
 
 

@@ -10,14 +10,14 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
-from pdm_cmaps.config import DEFAULT_RESULTS_DIR
-from pdm_cmaps.domain.schema import DEFAULT_HEALTHY_CYCLE_LIMIT, DEFAULT_RUL_CAP
-from pdm_cmaps.data.features import CausalFeatureEngineer
-from pdm_cmaps.data.loader import CMapssLoader
-from pdm_cmaps.domain.rul import compute_piecewise_rul, evaluate_rul_predictions
-from pdm_cmaps.data.splits import split_engine_units
-from pdm_cmaps.modeling.registry import get_benchmark_pool
-from pdm_cmaps.pipeline.extra_models import build_extra_models, fit_predict
+from pdm_cmapss.config import DEFAULT_RESULTS_DIR
+from pdm_cmapss.domain.schema import DEFAULT_HEALTHY_CYCLE_LIMIT, DEFAULT_RUL_CAP
+from pdm_cmapss.data.features import CausalFeatureEngineer
+from pdm_cmapss.data.loader import CMapssLoader
+from pdm_cmapss.domain.rul import compute_piecewise_rul, evaluate_rul_predictions
+from pdm_cmapss.data.splits import split_engine_units
+from pdm_cmapss.modeling.registry import get_benchmark_pool
+from pdm_cmapss.pipeline.extra_models import build_extra_models, fit_predict
 
 TABULAR = ("Ridge", "Random Forest", "XGBoost", "XGBoost (NASA Loss)", "LightGBM", "CatBoost", "MLP")
 TEMPORAL = ("XGBoost", "LightGBM")

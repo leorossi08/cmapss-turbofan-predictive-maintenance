@@ -8,15 +8,15 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from pdm_cmaps.config import DEFAULT_RESULTS_DIR
-from pdm_cmaps.data.loader import CMapssLoader
-from pdm_cmaps.data.splits import split_engine_units
-from pdm_cmaps.detection.multivariate import MultivariateResidualMonitor
-from pdm_cmaps.detection.regime import RegimeDecoupler
-from pdm_cmaps.detection.virtual_sensor import VirtualSensor
-from pdm_cmaps.domain.schema import DEFAULT_RUL_CAP
-from pdm_cmaps.experiments.injection.detection_study import HORIZON_CTRL, MIN_POOL, alarm_cycles, bootstrap_series, control_far
-from pdm_cmaps.experiments.injection.blind_injection import blind_columns
+from pdm_cmapss.config import DEFAULT_RESULTS_DIR
+from pdm_cmapss.data.loader import CMapssLoader
+from pdm_cmapss.data.splits import split_engine_units
+from pdm_cmapss.detection.multivariate import MultivariateResidualMonitor
+from pdm_cmapss.detection.regime import RegimeDecoupler
+from pdm_cmapss.detection.virtual_sensor import VirtualSensor
+from pdm_cmapss.domain.schema import DEFAULT_RUL_CAP
+from pdm_cmapss.experiments.injection.detection_study import HORIZON_CTRL, MIN_POOL, alarm_cycles, bootstrap_series, control_far
+from pdm_cmapss.experiments.injection.blind_injection import blind_columns
 
 OUT_DEFAULT = DEFAULT_RESULTS_DIR / "native_offset_fora_janela"
 H_NATIVE = 50

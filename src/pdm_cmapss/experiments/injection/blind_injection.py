@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from pdm_cmaps.config import DEFAULT_RESULTS_DIR
+from pdm_cmapss.config import DEFAULT_RESULTS_DIR
 
 import argparse
 import hashlib
@@ -17,15 +17,15 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
-from pdm_cmaps.domain.schema import COLUMNS, DEFAULT_HEALTHY_CYCLE_LIMIT, DEFAULT_RUL_CAP
-from pdm_cmaps.data.loader import CMapssLoader
-from pdm_cmaps.data.features import CausalFeatureEngineer
-from pdm_cmaps.domain.rul import compute_piecewise_rul
-from pdm_cmaps.data.splits import split_engine_units
-from pdm_cmaps.detection.virtual_sensor import CANONICAL_EXOGENOUS_FEATURES, VirtualSensor
-from pdm_cmaps.detection.multivariate import MULTIVARIATE_SENSORS, MultivariateResidualMonitor
-from pdm_cmaps.detection.regime import RegimeDecoupler
-from pdm_cmaps.reporting import viz_style
+from pdm_cmapss.domain.schema import COLUMNS, DEFAULT_HEALTHY_CYCLE_LIMIT, DEFAULT_RUL_CAP
+from pdm_cmapss.data.loader import CMapssLoader
+from pdm_cmapss.data.features import CausalFeatureEngineer
+from pdm_cmapss.domain.rul import compute_piecewise_rul
+from pdm_cmapss.data.splits import split_engine_units
+from pdm_cmapss.detection.virtual_sensor import CANONICAL_EXOGENOUS_FEATURES, VirtualSensor
+from pdm_cmapss.detection.multivariate import MULTIVARIATE_SENSORS, MultivariateResidualMonitor
+from pdm_cmapss.detection.regime import RegimeDecoupler
+from pdm_cmapss.reporting import viz_style
 
 OUT_DEFAULT = DEFAULT_RESULTS_DIR / "injecao_de_falhas"
 INJECT_SENSORS = tuple(s for s in MULTIVARIATE_SENSORS if s not in CANONICAL_EXOGENOUS_FEATURES)
@@ -247,8 +247,8 @@ def detect(world: World, run_dir: Path) -> pd.DataFrame:
 
 
 def _model_recipes(names: list[str], seed: int):
-    from pdm_cmaps.pipeline.extra_models import build_extra_models
-    from pdm_cmaps.modeling.registry import get_benchmark_pool
+    from pdm_cmapss.pipeline.extra_models import build_extra_models
+    from pdm_cmapss.modeling.registry import get_benchmark_pool
 
     pool, extras = get_benchmark_pool(seed), build_extra_models(seed)
     suffix = " (+temporal)"
@@ -266,7 +266,7 @@ def _model_recipes(names: list[str], seed: int):
 def predict_rul(world: World, run_dir: Path, names: list[str]) -> pd.DataFrame | None:
     """RUL-model transplant stage. It needs the optional benchmark dependencies (`pip install -e ".[benchmark]"`)."""
     try:
-        from pdm_cmaps.pipeline.extra_models import fit_predict
+        from pdm_cmapss.pipeline.extra_models import fit_predict
     except ImportError:
         print("[skip] RUL-model transplant needs PyTorch and CatBoost (pip install -e \".[benchmark]\"); detection stages are unaffected", flush=True)
         return None

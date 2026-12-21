@@ -13,7 +13,7 @@ test:        ## run the test suite
 	$(PY) -m pytest
 
 run:         ## run the final method on one subset: make run SUBSET=FD004
-	$(PY) -m pdm_cmaps --steps monitoring --subsets $(or $(SUBSET),FD004)
+	$(PY) -m pdm_cmapss --steps monitoring --subsets $(or $(SUBSET),FD004)
 
 benchmark:   ## RUL benchmark with the chosen hyperparameters (needs .[benchmark]): make benchmark SUBSET=FD004
-	$(PY) -m pdm_cmaps.experiments.rul.official_benchmark --part tuned --subsets $(or $(SUBSET),FD004) --output-dir results/benchmark_oficial_tuned
+	$(PY) -m pdm_cmapss.experiments.rul.official_benchmark --part tuned --subsets $(or $(SUBSET),FD004) --output-dir results/benchmark_oficial_tuned

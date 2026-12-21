@@ -15,11 +15,11 @@ from joblib import Parallel, delayed  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[4]
 
-from pdm_cmaps.config import DEFAULT_RESULTS_DIR  # noqa: E402
-from pdm_cmaps.data.loader import CMapssLoader  # noqa: E402
-from pdm_cmaps.domain.schema import DEFAULT_RUL_CAP  # noqa: E402
-from pdm_cmaps.experiments.injection import detection_study as fds  # noqa: E402
-from pdm_cmaps.experiments.injection.blind_injection import INJECT_SENSORS, load_world, standardize  # noqa: E402
+from pdm_cmapss.config import DEFAULT_RESULTS_DIR  # noqa: E402
+from pdm_cmapss.data.loader import CMapssLoader  # noqa: E402
+from pdm_cmapss.domain.schema import DEFAULT_RUL_CAP  # noqa: E402
+from pdm_cmapss.experiments.injection import detection_study as fds  # noqa: E402
+from pdm_cmapss.experiments.injection.blind_injection import INJECT_SENSORS, load_world, standardize  # noqa: E402
 
 H = 25
 BLOCK = 25

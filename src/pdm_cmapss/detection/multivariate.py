@@ -7,9 +7,9 @@ import numpy as np
 import pandas as pd
 from sklearn.base import clone
 
-from pdm_cmaps.detection.spc import persistent_alarm_starts, summarize_fleet
-from pdm_cmaps.detection.virtual_sensor import MIN_OFFSET_ROWS, VirtualSensor
-from pdm_cmaps.domain.schema import DEFAULT_HEALTHY_CYCLE_LIMIT, DEFAULT_RANDOM_STATE, SENSOR_COLUMNS, SETTING_COLUMNS
+from pdm_cmapss.detection.spc import persistent_alarm_starts, summarize_fleet
+from pdm_cmapss.detection.virtual_sensor import MIN_OFFSET_ROWS, VirtualSensor
+from pdm_cmapss.domain.schema import DEFAULT_HEALTHY_CYCLE_LIMIT, DEFAULT_RANDOM_STATE, SENSOR_COLUMNS, SETTING_COLUMNS
 
 
 

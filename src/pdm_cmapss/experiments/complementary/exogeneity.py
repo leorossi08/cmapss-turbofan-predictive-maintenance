@@ -8,16 +8,16 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from pdm_cmaps.data.loader import CMapssLoader
-from pdm_cmaps.data.splits import split_engine_units
-from pdm_cmaps.detection.multivariate import MultivariateResidualMonitor
-from pdm_cmaps.detection.regime import RegimeDecoupler
-from pdm_cmaps.experiments.complementary.virtual_sensor_metrics import virtual_sensor_r2
-from pdm_cmaps.domain.schema import DEFAULT_HEALTHY_CYCLE_LIMIT
-from pdm_cmaps.experiments.complementary import SUBSETS_ALL
-from pdm_cmaps.experiments.injection.detection_study import ADOPTED_H, BUDGETS, analyse_detector, build_series
-from pdm_cmaps.experiments.injection.blind_injection import load_world
-from pdm_cmaps.protocol import TEST_RATIO
+from pdm_cmapss.data.loader import CMapssLoader
+from pdm_cmapss.data.splits import split_engine_units
+from pdm_cmapss.detection.multivariate import MultivariateResidualMonitor
+from pdm_cmapss.detection.regime import RegimeDecoupler
+from pdm_cmapss.experiments.complementary.virtual_sensor_metrics import virtual_sensor_r2
+from pdm_cmapss.domain.schema import DEFAULT_HEALTHY_CYCLE_LIMIT
+from pdm_cmapss.experiments.complementary import SUBSETS_ALL
+from pdm_cmapss.experiments.injection.detection_study import ADOPTED_H, BUDGETS, analyse_detector, build_series
+from pdm_cmapss.experiments.injection.blind_injection import load_world
+from pdm_cmapss.protocol import TEST_RATIO
 
 ENDOGENOUS_EXOGENOUS_LEAK_CANDIDATES = ("P15", "epr")
 

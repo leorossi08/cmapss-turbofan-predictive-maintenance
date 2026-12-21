@@ -8,7 +8,7 @@ from factories import _toy_timeline, make_synthetic_cmapss
 
 def test_cqr_reaches_nominal_coverage_and_prevents_crossing():
     """CQR calibration achieves ~90% coverage on held-out heteroscedastic data and clips to [0, 125]."""
-    from pdm_cmaps.monitoring.uncertainty import apply_cqr_interval, fit_cqr_from_quantiles, interval_metrics
+    from pdm_cmapss.monitoring.uncertainty import apply_cqr_interval, fit_cqr_from_quantiles, interval_metrics
 
     rng = np.random.default_rng(7)
 
@@ -36,7 +36,7 @@ def test_cqr_reaches_nominal_coverage_and_prevents_crossing():
 
 def test_conformal_interval_reaches_nominal_coverage_on_heldout_data():
     """Split-conformal coverage close to nominal on new data."""
-    from pdm_cmaps.monitoring.uncertainty import ConformalRULInterval, interval_metrics
+    from pdm_cmapss.monitoring.uncertainty import ConformalRULInterval, interval_metrics
 
     rng = np.random.default_rng(1)
 
@@ -54,7 +54,7 @@ def test_conformal_interval_reaches_nominal_coverage_on_heldout_data():
 
 
 def test_debounce_is_causal_and_requires_persistence():
-    from pdm_cmaps.monitoring.alerts import debounce
+    from pdm_cmapss.monitoring.alerts import debounce
 
     raw = np.array([0, 3, 0, 2, 2, 2, 3])
     out = debounce(raw, 2)
@@ -65,7 +65,7 @@ def test_debounce_is_causal_and_requires_persistence():
 
 def test_hysteresis_escalates_immediately_and_damps_downward_reversals():
     """Hysteresis escalates at threshold, requires threshold + band to drop, and is causal."""
-    from pdm_cmaps.monitoring.alerts import (
+    from pdm_cmapss.monitoring.alerts import (
         ATTENTION,
         CRITICAL,
         NORMAL,
@@ -93,7 +93,7 @@ def test_hysteresis_escalates_immediately_and_damps_downward_reversals():
 
 
 def test_apply_hysteresis_to_timeline_reduces_reversals():
-    from pdm_cmaps.monitoring.alerts import (
+    from pdm_cmapss.monitoring.alerts import (
         CriticalityPolicy,
         apply_hysteresis_to_timeline,
         build_alert_timeline,
@@ -115,7 +115,7 @@ def test_apply_hysteresis_to_timeline_reduces_reversals():
 
 
 def test_anomaly_escalates_only_when_interval_already_shows_risk():
-    from pdm_cmaps.monitoring.alerts import NORMAL, CriticalityPolicy, build_alert_timeline
+    from pdm_cmapss.monitoring.alerts import NORMAL, CriticalityPolicy, build_alert_timeline
 
     frame = pd.DataFrame({
         "unit_id": 1, "cycle": range(1, 11), "RUL_true": 120.0, "RUL_pred": 120.0, "RUL_lower": 100.0, "RUL_upper": 125.0,
@@ -126,7 +126,7 @@ def test_anomaly_escalates_only_when_interval_already_shows_risk():
 
 
 def test_strategy_evaluation_reports_missed_critical_and_false_alarm_rates():
-    from pdm_cmaps.monitoring.alerts import evaluate_strategies
+    from pdm_cmapss.monitoring.alerts import evaluate_strategies
 
     tl, policy = _toy_timeline()
     table = evaluate_strategies(tl, policy)
@@ -140,7 +140,7 @@ def test_rendered_message_contains_only_numbers_from_facts():
     """Every number in the message comes from the facts."""
     import re
 
-    from pdm_cmaps.monitoring.reports import build_facts, render_report
+    from pdm_cmapss.monitoring.reports import build_facts, render_report
 
     tl, policy = _toy_timeline()
     facts = build_facts(tl.loc[tl["cycle"] <= 70], policy)
@@ -157,7 +157,7 @@ def test_rendered_message_contains_only_numbers_from_facts():
 
 
 def test_facts_use_only_past_rows():
-    from pdm_cmaps.monitoring.reports import build_facts
+    from pdm_cmapss.monitoring.reports import build_facts
 
     tl, policy = _toy_timeline()
     past = tl.loc[tl["cycle"] <= 50]
@@ -166,7 +166,7 @@ def test_facts_use_only_past_rows():
 
 
 def test_mondrian_groups_fall_back_to_rul_bins_for_small_cells():
-    from pdm_cmaps.monitoring.uncertainty import ConformalRULInterval
+    from pdm_cmapss.monitoring.uncertainty import ConformalRULInterval
 
     rng = np.random.default_rng(0)
     p = rng.uniform(0, 125, 3000)
@@ -180,7 +180,7 @@ def test_mondrian_groups_fall_back_to_rul_bins_for_small_cells():
 
 
 def test_extra_alarm_maps_add_strategies():
-    from pdm_cmaps.monitoring.alerts import build_alert_timeline, evaluate_strategies, strategy_names
+    from pdm_cmapss.monitoring.alerts import build_alert_timeline, evaluate_strategies, strategy_names
 
     tl, policy = _toy_timeline()
     base = tl[["unit_id", "cycle", "RUL_true", "RUL_pred", "RUL_lower", "RUL_upper"]]
@@ -191,7 +191,7 @@ def test_extra_alarm_maps_add_strategies():
 
 
 def test_maintenance_cost_counts_failures_and_lead_time():
-    from pdm_cmaps.monitoring.alerts import CRITICAL, NORMAL, maintenance_cost
+    from pdm_cmapss.monitoring.alerts import CRITICAL, NORMAL, maintenance_cost
 
     tl = pd.DataFrame({"unit_id": 1, "cycle": range(1, 101)})
     tl["level_point"] = [CRITICAL if c >= 95 else NORMAL for c in tl["cycle"]]
@@ -204,8 +204,8 @@ def test_maintenance_cost_counts_failures_and_lead_time():
 
 def test_monitoring_layer_end_to_end_cqr_hysteresis_smoke(tmp_path):
     """End-to-end smoke of the final CQR + hysteresis monitoring layer on synthetic data."""
-    from pdm_cmaps.data.loader import CMapssLoader
-    from pdm_cmaps.monitoring.layer import compute_monitoring
+    from pdm_cmapss.data.loader import CMapssLoader
+    from pdm_cmapss.monitoring.layer import compute_monitoring
 
     df = make_synthetic_cmapss(n_engines=16, min_cycles=70, max_cycles=100, seed=42)
 

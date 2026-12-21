@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import argparse
 
-from pdm_cmaps.config import DEFAULT_RESULTS_DIR
-from pdm_cmaps.experiments.complementary import OUT_DIR, SUBSETS_ALL
+from pdm_cmapss.config import DEFAULT_RESULTS_DIR
+from pdm_cmapss.experiments.complementary import OUT_DIR, SUBSETS_ALL
 
 STUDIES = ("sensors", "failure_modes", "native", "exogeneity", "conformal", "interval_width", "decomposition", "blocks", "tables", "compare")
 
@@ -24,48 +24,48 @@ def main(argv: list[str] | None = None) -> int:
 
     # Imports live inside each study: only some of them need PyTorch or CatBoost.
     if "sensors" in args.studies:
-        from pdm_cmaps.experiments.complementary import sensor_changes
+        from pdm_cmapss.experiments.complementary import sensor_changes
 
         sensor_changes.main([])  # Table 2.1, slide 6
     if "failure_modes" in args.studies:
-        from pdm_cmaps.experiments.complementary import failure_modes
+        from pdm_cmapss.experiments.complementary import failure_modes
 
         failure_modes.main([])  # Table 2.3, slide 7
     if "native" in args.studies:
-        from pdm_cmaps.experiments.complementary import native_offset, native_offset_outside, synthetic_limit
+        from pdm_cmapss.experiments.complementary import native_offset, native_offset_outside, synthetic_limit
 
         # Original engines: MEWMA with and without the engine offset, and offset estimated outside the window (Table A.5).
         native_offset.main(["--seeds", *seeds])
         native_offset_outside.main(["--seeds", *seeds, "--jobs", jobs])
         synthetic_limit.main(["--seeds", *seeds, "--jobs", jobs])
     if "exogeneity" in args.studies:
-        from pdm_cmaps.experiments.complementary.exogeneity import run_exp_b
+        from pdm_cmapss.experiments.complementary.exogeneity import run_exp_b
 
         run_exp_b(args.seeds, work, OUT_DIR, n_jobs=args.jobs)  # virtual sensor without P15 and epr
     if "conformal" in args.studies:
-        from pdm_cmaps.experiments.complementary.conformal_cqr import run_exp_a
-        from pdm_cmaps.experiments.rul.hyperparameters import HYPERPARAMETERS_DIR
+        from pdm_cmapss.experiments.complementary.conformal_cqr import run_exp_a
+        from pdm_cmapss.experiments.rul.hyperparameters import HYPERPARAMETERS_DIR
 
         run_exp_a(args.seeds, work, OUT_DIR, HYPERPARAMETERS_DIR, args.jobs)  # tuned model + CQR + hysteresis
     if "interval_width" in args.studies:
-        from pdm_cmaps.experiments.complementary import interval_width
+        from pdm_cmapss.experiments.complementary import interval_width
 
         interval_width.main(["--seeds", *seeds, "--jobs", jobs])  # reference model, width near failure
     if "decomposition" in args.studies:
-        from pdm_cmaps.experiments.complementary import model_decomposition
+        from pdm_cmapss.experiments.complementary import model_decomposition
 
         # Regime mean against learned virtual sensors (slide 30, Figure 5.2).
         model_decomposition.main(["--H", "25", "--seeds", *seeds, "--jobs", jobs])
     if "blocks" in args.studies:
-        from pdm_cmaps.experiments.complementary import block_series
+        from pdm_cmapss.experiments.complementary import block_series
 
         block_series.main(["--jobs", jobs])  # healthy series resampled in blocks (Table A.6), five seeds
     if "tables" in args.studies:
-        from pdm_cmaps.experiments.complementary import tables
+        from pdm_cmapss.experiments.complementary import tables
 
         tables.main([])
     if "compare" in args.studies:
-        from pdm_cmaps.experiments.complementary import compare
+        from pdm_cmapss.experiments.complementary import compare
 
         compare.main([])
     return 0

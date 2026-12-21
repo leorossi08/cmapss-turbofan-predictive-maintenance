@@ -5,8 +5,8 @@ from __future__ import annotations
 from pathlib import Path
 import pandas as pd
 
-from pdm_cmaps.config import DEFAULT_DATA_DIR
-from pdm_cmaps.domain.schema import COLUMNS, SENSOR_COLUMNS, SUBSETS
+from pdm_cmapss.config import DEFAULT_DATA_DIR
+from pdm_cmapss.domain.schema import COLUMNS, SENSOR_COLUMNS, SUBSETS
 
 
 

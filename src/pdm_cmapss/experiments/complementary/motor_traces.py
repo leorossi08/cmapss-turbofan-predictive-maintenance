@@ -4,13 +4,13 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from pdm_cmaps.config import DEFAULT_RESULTS_DIR
-from pdm_cmaps.data.loader import CMapssLoader
-from pdm_cmaps.data.splits import split_engine_units
-from pdm_cmaps.detection.regime import RegimeDecoupler
-from pdm_cmaps.detection.virtual_sensor import VirtualSensor
-from pdm_cmaps.domain.rul import compute_piecewise_rul
-from pdm_cmaps.protocol import TEST_RATIO
+from pdm_cmapss.config import DEFAULT_RESULTS_DIR
+from pdm_cmapss.data.loader import CMapssLoader
+from pdm_cmapss.data.splits import split_engine_units
+from pdm_cmapss.detection.regime import RegimeDecoupler
+from pdm_cmapss.detection.virtual_sensor import VirtualSensor
+from pdm_cmapss.domain.rul import compute_piecewise_rul
+from pdm_cmapss.protocol import TEST_RATIO
 
 SEED, HEALTHY_CYCLES = 42, 50
 # Not the versioned copy in results/monitoring_fd004/: the figures prefer this one when it exists.

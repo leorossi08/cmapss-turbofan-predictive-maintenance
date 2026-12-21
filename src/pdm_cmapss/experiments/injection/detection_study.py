@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from pdm_cmaps.config import DEFAULT_RESULTS_DIR
+from pdm_cmapss.config import DEFAULT_RESULTS_DIR
 
 import argparse
 import warnings
@@ -15,13 +15,13 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
-from pdm_cmaps.domain.schema import DEFAULT_RUL_CAP
-from pdm_cmaps.data.loader import CMapssLoader
-from pdm_cmaps.detection.multivariate import MultivariateResidualMonitor
-from pdm_cmaps.detection.spc import StatisticalAnomalyDetector
-from pdm_cmaps.detection.virtual_sensor import VirtualSensor
-from pdm_cmaps.experiments.injection.blind_injection import SCENARIOS, World, blind_columns, delta_z, inject, load_world
-from pdm_cmaps.reporting import viz_style
+from pdm_cmapss.domain.schema import DEFAULT_RUL_CAP
+from pdm_cmapss.data.loader import CMapssLoader
+from pdm_cmapss.detection.multivariate import MultivariateResidualMonitor
+from pdm_cmapss.detection.spc import StatisticalAnomalyDetector
+from pdm_cmapss.detection.virtual_sensor import VirtualSensor
+from pdm_cmapss.experiments.injection.blind_injection import SCENARIOS, World, blind_columns, delta_z, inject, load_world
+from pdm_cmapss.reporting import viz_style
 
 OUT_DEFAULT = DEFAULT_RESULTS_DIR / "injecao_deteccao"
 ADOPTED_H = 25  # janela das figuras

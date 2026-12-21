@@ -8,12 +8,12 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from pdm_cmaps.config import DEFAULT_RESULTS_DIR
-from pdm_cmaps.data.loader import CMapssLoader
-from pdm_cmaps.data.splits import split_engine_units
-from pdm_cmaps.detection.multivariate import MultivariateResidualMonitor
-from pdm_cmaps.detection.regime import RegimeDecoupler
-from pdm_cmaps.experiments.complementary.native_offset_outside import (CTRL_ID0, H_NATIVE, W_SPLIT, _control_far, _controls, _late_metrics)
+from pdm_cmapss.config import DEFAULT_RESULTS_DIR
+from pdm_cmapss.data.loader import CMapssLoader
+from pdm_cmapss.data.splits import split_engine_units
+from pdm_cmapss.detection.multivariate import MultivariateResidualMonitor
+from pdm_cmapss.detection.regime import RegimeDecoupler
+from pdm_cmapss.experiments.complementary.native_offset_outside import (CTRL_ID0, H_NATIVE, W_SPLIT, _control_far, _controls, _late_metrics)
 
 OUT_DEFAULT = DEFAULT_RESULTS_DIR / "mewma_calibracao_sintetica"
 ALPHAS = (0.05, 0.01, 0.0027)

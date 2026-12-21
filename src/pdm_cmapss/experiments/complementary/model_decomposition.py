@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from pdm_cmaps.config import DEFAULT_RESULTS_DIR
+from pdm_cmapss.config import DEFAULT_RESULTS_DIR
 
 import argparse
 import warnings
@@ -17,12 +17,12 @@ import pandas as pd
 from sklearn.base import BaseEstimator, RegressorMixin, clone
 from sklearn.dummy import DummyRegressor
 
-from pdm_cmaps.data.loader import CMapssLoader
-from pdm_cmaps.detection.multivariate import MultivariateResidualMonitor
-from pdm_cmaps.experiments.injection.detection_study import BUDGETS, analyse_detector, build_series
-from pdm_cmaps.experiments.injection.blind_injection import World, load_world
-from pdm_cmaps.modeling.registry import get_model
-from pdm_cmaps.reporting import viz_style
+from pdm_cmapss.data.loader import CMapssLoader
+from pdm_cmapss.detection.multivariate import MultivariateResidualMonitor
+from pdm_cmapss.experiments.injection.detection_study import BUDGETS, analyse_detector, build_series
+from pdm_cmapss.experiments.injection.blind_injection import World, load_world
+from pdm_cmapss.modeling.registry import get_model
+from pdm_cmapss.reporting import viz_style
 
 OUT_DEFAULT = DEFAULT_RESULTS_DIR / "injecao_modelos"
 MEWMA = "MEWMA (13 resíduos)"

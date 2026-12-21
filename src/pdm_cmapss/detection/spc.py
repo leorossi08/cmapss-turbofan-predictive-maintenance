@@ -6,7 +6,7 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
-from pdm_cmaps.domain.schema import DEFAULT_HEALTHY_CYCLE_LIMIT
+from pdm_cmapss.domain.schema import DEFAULT_HEALTHY_CYCLE_LIMIT
 
 
 def persistent_alarm_starts(breaches: np.ndarray, min_consecutive: int) -> np.ndarray:

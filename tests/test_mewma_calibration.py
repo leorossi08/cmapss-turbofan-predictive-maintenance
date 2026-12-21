@@ -5,7 +5,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from pdm_cmaps.detection.multivariate import MultivariateResidualMonitor
+from pdm_cmapss.detection.multivariate import MultivariateResidualMonitor
 
 P, W, ENG, CYC = 4, 50, 40, 50
 

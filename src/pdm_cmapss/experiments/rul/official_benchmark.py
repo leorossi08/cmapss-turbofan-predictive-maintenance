@@ -9,15 +9,15 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from pdm_cmaps.config import DEFAULT_RESULTS_DIR
-from pdm_cmaps.data.features import CausalFeatureEngineer
-from pdm_cmaps.data.loader import CMapssLoader
-from pdm_cmaps.detection.regime import RegimeDecoupler
-from pdm_cmaps.domain.rul import compute_piecewise_rul, evaluate_rul_predictions, extended_rul_metrics
-from pdm_cmaps.domain.schema import DEFAULT_HEALTHY_CYCLE_LIMIT, DEFAULT_RUL_CAP, SETTING_COLUMNS
-from pdm_cmaps.experiments.rul.repeated_benchmark import _models, _prepare
-from pdm_cmaps.modeling.registry import get_benchmark_pool
-from pdm_cmaps.pipeline.extra_models import fit_predict
+from pdm_cmapss.config import DEFAULT_RESULTS_DIR
+from pdm_cmapss.data.features import CausalFeatureEngineer
+from pdm_cmapss.data.loader import CMapssLoader
+from pdm_cmapss.detection.regime import RegimeDecoupler
+from pdm_cmapss.domain.rul import compute_piecewise_rul, evaluate_rul_predictions, extended_rul_metrics
+from pdm_cmapss.domain.schema import DEFAULT_HEALTHY_CYCLE_LIMIT, DEFAULT_RUL_CAP, SETTING_COLUMNS
+from pdm_cmapss.experiments.rul.repeated_benchmark import _models, _prepare
+from pdm_cmapss.modeling.registry import get_benchmark_pool
+from pdm_cmapss.pipeline.extra_models import fit_predict
 
 EXTRA_CONFIGS = (("ref_w15", False, 15), ("global_w30", False, 30), ("regime_w15", True, 15), ("regime_w30", True, 30))  # ref_w15 repete a referência na mesma máquina
 BOOST_CONFIGS = (("regime_t10", (5, 10), True), ("regime_t30", (5, 10, 30), True), ("global_t30", (5, 10, 30), False))  # (nome, janelas, padroniza por regime?); global_t30 separa o efeito da janela do efeito do regime
@@ -66,7 +66,7 @@ def run(subsets, seeds, part: str, out: Path, only=None, params_dir: Path | None
                 jobs = [(name, "global_w15", kind, model, use_t) for name, kind, model, use_t in _models(seed)]
                 data = lambda use_t: (tr_fe, ev_fe, temporal) if use_t else (frame, off_test, base)  # noqa: E731
             elif part == "tuned":
-                from pdm_cmaps.experiments.rul.hyperparameters import HYPERPARAMETERS_DIR, MODELS, NETS, load_params, montar_dados, montar_modelo
+                from pdm_cmapss.experiments.rul.hyperparameters import HYPERPARAMETERS_DIR, MODELS, NETS, load_params, montar_dados, montar_modelo
 
                 jobs = []
                 for name in MODELS:
@@ -94,7 +94,7 @@ def run(subsets, seeds, part: str, out: Path, only=None, params_dir: Path | None
                 rtr, rev, rcols = _regime_frames(frame, off_test, sensors, n_regimes)
                 base = [*sensors, *SETTING_COLUMNS, "cycle"]
                 # Imported here: _regime_frames is used by studies that run without PyTorch.
-                from pdm_cmaps.modeling.torch_models import PyTorchCNNModel, PyTorchRNNModel, PyTorchTransformerModel
+                from pdm_cmapss.modeling.torch_models import PyTorchCNNModel, PyTorchRNNModel, PyTorchTransformerModel
 
                 nets = {"PyTorch CNN": PyTorchCNNModel, "PyTorch RNN (LSTM)": PyTorchRNNModel, "PyTorch Transformer": PyTorchTransformerModel}
                 jobs = []
