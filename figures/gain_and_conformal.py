@@ -101,12 +101,14 @@ def conformal_ajustado() -> None:
     """F27: compara Mondrian sobre LightGBM (dente de serra) vs XGBoost ajustado + CQR + histerese."""
     from matplotlib.patches import Patch, Rectangle
 
-    # a figura da monografia é a de results/rul_trajectories; sem ela, a da última execução de --steps complementary
-    traj_path = RES / "rul_trajectories" / "exp_a_trajetorias_seed42.csv"
+    # o arquivo da última execução de --steps complementary; a cópia versionada em results/rul_trajectories
+    # (registro da monografia) só entra se a execução ainda não gerou o seu
+    gerado = RES / "complementary" / "exp_a_trajetorias_seed42.csv"
+    traj_path = gerado if gerado.exists() else RES / "rul_trajectories" / gerado.name
     if not traj_path.exists():
-        traj_path = RES / "complementary" / "exp_a_trajetorias_seed42.csv"
-    if not traj_path.exists():
-        raise FileNotFoundError(f"F27 precisa de {traj_path}: rode antes --steps complementary")
+        raise FileNotFoundError(f"F27 precisa de {gerado}: rode antes --steps complementary")
+    if traj_path != gerado:
+        print(f"aviso: F27 usa a cópia versionada {traj_path.relative_to(ROOT)}; rode --steps complementary para recalculá-la")
     d = pd.read_csv(traj_path)
     resumo = pd.read_csv(TAB / "conformal_modelo_ajustado_resumo.csv")
     resumo = resumo[resumo["Strategy"] == "interval"].set_index(["Model", "Conformal_method"])["Lower_jumps_ge15_per_engine_mean"]

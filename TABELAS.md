@@ -12,6 +12,34 @@ python -m pdm_cmapss.experiments.complementary --studies tables compare
 
 `C.` abaixo é `python -m pdm_cmapss.experiments.complementary --studies`.
 
+O `compare` aceita uma diferença por célula de até `margem absoluta + margem relativa × |referência|`, conforme o que a coluna mede (`MARGINS` em `experiments/complementary/compare.py`). Cada arquivo sai como **dentro da margem**, **fora, causa conhecida** (itens A a E abaixo) ou **FORA**. Use `--details` para listar as células.
+
+| Grupo | Margem |
+|---|---|
+| Poder, IC, contrastes, taxas de detecção e de alarme (%) | ±1 ponto |
+| Variância explicada pelo regime | ±0,1 ponto |
+| p-valores (bootstrap, Holm, Wilcoxon) | ±0,01 |
+| Atrasos, magnitude mínima, ciclos não usados | ±1 ciclo |
+| Antecedência mediana do alerta | ±3 ciclos |
+| RMSE, MAE, viés, erros absolutos (modelos tabulares) | ±0,05 ciclo |
+| Score NASA | ±1 % relativo |
+| Acertos, precisão, revocação, F1, R², taxa de falso alarme (frações) | ±0,01 |
+| Cobertura dos intervalos | ±0,01 |
+| Largura dos intervalos | ±1 ciclo |
+| Custo relativo ao oráculo | ±5 % relativo |
+| Falhas, transições, reversões e saltos por motor | ±0,5 |
+| Redes PyTorch | média do RMSE entre sementes dentro de máx(2 ciclos, desvio entre sementes); cada semente isolada não é comparada |
+| Qualquer outra coluna | igual até o arredondamento (1e-6) |
+
+## Reexecução do zero (19 e 20/12/2026)
+
+Clone sem `results/`, tudo refeito a partir do código com as sementes 42, 7 e 123, redes em CPU (Intel Xeon 2,1 GHz, 4 núcleos, sem GPU), cerca de 7 h 40 min.
+
+- **Dentro da margem (diferença zero):** variância por regime, EWMA/MEWMA nos motores originais, poder, atraso e magnitude mínima, IC e contrastes do bootstrap, blocos, decomposição, deslocamento do motor, modos de falha, hiperparâmetros, boosting por regime, largura na zona crítica.
+- **Modelos tabulares de RUL:** 180 de 180 linhas idênticas no teste padrão; 83 de 84 no ajustado. A exceção é o MLP ajustado do FD001, semente 123 (RMSE 12,49 contra 12,53): o RMSE fica dentro da margem, mas as métricas auxiliares dessa linha (viés, acertos em 10 ciclos) não, e por isso `rul_ajustado_*` sai como **FORA**. Causa não investigada; as outras duas sementes do mesmo modelo são idênticas.
+- **Redes (B e C):** nenhuma linha idêntica; mediana da diferença de 0,5 a 1 ciclo por semente. Na média entre sementes, 69 de 72 ficam dentro da margem; as 3 de fora são redes padrão do FD004 (CNN em janelas 15 e 30 e LSTM, 2,2 a 3,7 ciclos), parte publicada refeita em GPU. O Transformer ajustado do FD003, semente 123, divergiu também em CPU (24,2; publicado 29,5).
+- **A, D e E** se repetem: os números dos slides de intervalo batem (FD004: cobertura 95 %, 88 % na zona crítica, largura 49); a previsão pontual com c ≤ 20 dá de novo 1,13 e 0,33 falha.
+
 Situação: **igual** = refeito e idêntico; **parcial** = a maior parte idêntica; **próximo** e **não bateu** = ver a observação (as letras apontam para a seção seguinte). Conferido em 18/12/2026.
 
 | Slide | O que aparece | CSV | Como regenerar | Situação | Observação |

@@ -17,11 +17,11 @@ from pdm_cmapss.detection.virtual_sensor import VirtualSensor
 from pdm_cmapss.domain.schema import DEFAULT_RUL_CAP
 from pdm_cmapss.experiments.injection.detection_study import HORIZON_CTRL, MIN_POOL, alarm_cycles, bootstrap_series, control_far
 from pdm_cmapss.experiments.injection.blind_injection import blind_columns
+from pdm_cmapss.protocol import EWMA_ALPHA, H_NATIVE, PERSISTENCE_K, TEST_RATIO
 
 OUT_DEFAULT = DEFAULT_RESULTS_DIR / "native_offset_fora_janela"
-H_NATIVE = 50
 W_SPLIT = 25
-K = 2
+K = PERSISTENCE_K
 N_CTRL = 6  # controles independentes por motor de teste
 CTRL_ID0 = 1_000_000  # unit_id dos controles (não colide com os reais)
 # (rótulo, engine_offset, offset_window, calibrate_out_of_window)
@@ -72,7 +72,7 @@ def run_one(subset: str, seed: int, out: Path, H: int = H_NATIVE) -> pd.DataFram
         return pd.read_csv(path)
     frame = CMapssLoader().load(subset)
     frame["rul_true"] = frame.groupby("unit_id")["cycle"].transform("max") - frame["cycle"]
-    train_units, test_units = split_engine_units(frame, test_ratio=0.25, random_state=seed)
+    train_units, test_units = split_engine_units(frame, test_ratio=TEST_RATIO, random_state=seed)
     train_df, test_df = frame.loc[frame["unit_id"].isin(train_units)], frame.loc[frame["unit_id"].isin(test_units)]
     regimes = RegimeDecoupler(n_clusters=6 if subset.upper() in {"FD002", "FD004"} else 1, random_state=seed).fit(train_df)
     tr, te = regimes.transform(train_df), regimes.transform(test_df)
@@ -83,7 +83,7 @@ def run_one(subset: str, seed: int, out: Path, H: int = H_NATIVE) -> pd.DataFram
     rows = []
     for label, offset, window, out_of_window in TREATMENTS:
         base = {"Subset": subset, "Seed": seed, "H": H, "Tratamento": label}
-        vs = VirtualSensor(target_sensor="T50", mode="exogenous", ewma_alpha=0.10, min_consecutive_breaches=K, healthy_cycle_limit=H,
+        vs = VirtualSensor(target_sensor="T50", mode="exogenous", ewma_alpha=EWMA_ALPHA, min_consecutive_breaches=K, healthy_cycle_limit=H,
                            random_state=seed, engine_offset=offset, offset_window=window, calibrate_out_of_window=out_of_window)
         with warnings.catch_warnings():
             warnings.simplefilter("ignore")

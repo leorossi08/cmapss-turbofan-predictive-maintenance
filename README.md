@@ -50,6 +50,14 @@ python -m pdm_cmapss                                      # every step, in order
 
 Outputs are written to `results/final_method/<subset>/` (`tables/*.csv`, `tables/example_alert_messages.md`). `results/` is generated and ignored by git.
 
+**Running time and parallel runs.** The whole project with seeds 42, 7 and 123 (every step, networks on CPU) took about 7 h 40 min on 4 cores (Intel Xeon, 15 GB, December 2026), most of it in the RUL benchmark. If you run several steps or benchmark subsets at the same time, set
+
+```bash
+export OMP_WAIT_POLICY=PASSIVE OPENBLAS_NUM_THREADS=1
+```
+
+Without them, the OpenMP threads of XGBoost/LightGBM and the OpenBLAS threads of the MLP busy-wait for each other and a fit can be 20 to 45 times slower. They do not change the numbers (checked: difference 0.0). The small versioned slice of `results/` is only a record: a clone without it runs every step and the test suite (that test is skipped).
+
 ## Running in Google Colab
 
 No credentials, tokens, or local paths are required (`uv` is preinstalled on Colab runtimes):
@@ -103,7 +111,7 @@ The hyperparameter *search* (Optuna) is optional (`pip install -e ".[search]"`, 
 python -m pdm_cmapss --steps complementary --seeds 42 7 123 --jobs 4   # needs CatBoost (pip install catboost==1.2.10)
 ```
 
-Runs `experiments/complementary/` (sensor changes, failure modes, original engines with and without the engine offset, virtual sensor without P15 and epr, tuned model with CQR, regime mean against virtual sensors, block resampling), writes to `results/tables/` and compares with `tables/` without overwriting it. `python -m pdm_cmapss.experiments.complementary --studies ...` runs only some of them. Status of each number: `TABELAS.md`.
+Runs `experiments/complementary/` (sensor changes, failure modes, original engines with and without the engine offset, virtual sensor without P15 and epr, tuned model with CQR, regime mean against virtual sensors, block resampling), writes to `results/tables/` and compares with `tables/` without overwriting it, within an error margin per kind of number (`experiments/complementary/compare.py`, table in `TABELAS.md`; `--details` lists the cells outside it). `python -m pdm_cmapss.experiments.complementary --studies ...` runs only some of them. Status of each number: `TABELAS.md`.
 
 ## Reproducing the figures shown in the slides
 

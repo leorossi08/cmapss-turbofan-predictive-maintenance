@@ -18,6 +18,7 @@ from pdm_cmapss.domain.rul import compute_piecewise_rul, evaluate_rul_prediction
 from pdm_cmapss.data.splits import split_engine_units
 from pdm_cmapss.modeling.registry import get_benchmark_pool
 from pdm_cmapss.pipeline.extra_models import build_extra_models, fit_predict
+from pdm_cmapss.protocol import TEST_RATIO
 
 TABULAR = ("Ridge", "Random Forest", "XGBoost", "XGBoost (NASA Loss)", "LightGBM", "CatBoost", "MLP")
 TEMPORAL = ("XGBoost", "LightGBM")
@@ -56,7 +57,7 @@ def run(subsets, seeds, out: Path) -> None:
         off_test, true_rul = loader.load_test(subset)
         y_off = np.clip(true_rul.to_numpy(dtype=float), 0.0, float(DEFAULT_RUL_CAP))
         for seed in seeds:
-            tr_units, te_units = split_engine_units(frame, test_ratio=0.25, random_state=seed)
+            tr_units, te_units = split_engine_units(frame, test_ratio=TEST_RATIO, random_state=seed)
             train_df = frame.loc[frame["unit_id"].isin(tr_units)].reset_index(drop=True)
             test_df = frame.loc[frame["unit_id"].isin(te_units)].reset_index(drop=True)
             sensors = loader.informative_sensors(train_df)

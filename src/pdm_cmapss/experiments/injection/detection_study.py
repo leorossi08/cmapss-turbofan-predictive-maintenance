@@ -21,6 +21,7 @@ from pdm_cmapss.detection.multivariate import MultivariateResidualMonitor
 from pdm_cmapss.detection.spc import StatisticalAnomalyDetector
 from pdm_cmapss.detection.virtual_sensor import VirtualSensor
 from pdm_cmapss.experiments.injection.blind_injection import SCENARIOS, World, blind_columns, delta_z, inject, load_world
+from pdm_cmapss.protocol import EWMA_ALPHA, MEWMA_ALPHA, MEWMA_LAMBDA, PERSISTENCE_K, THRESHOLD_SIGMA
 from pdm_cmapss.reporting import viz_style
 
 OUT_DEFAULT = DEFAULT_RESULTS_DIR / "injecao_deteccao"
@@ -37,7 +38,7 @@ DET_IFOREST = "Isolation Forest (13 resíduos, com regime)"
 EXTRA_DETECTORS = (DET_T50_SIGNED, DET_IFOREST)
 BUDGETS = (0.2,)  # orçamento: falsos alarmes por 100 ciclos monitorados
 S_GRID = np.unique(np.append(np.geomspace(0.3, 4.0, 40), 1.0))
-K_CONSEC = 2
+K_CONSEC = PERSISTENCE_K
 HORIZON_CTRL = 300
 POST_DET = 80
 LATE_T0_OFFSET = 60
@@ -109,7 +110,7 @@ def raw_t50_scores(world: World, blind: pd.DataFrame, engine_offset: bool = Fals
     if engine_offset:
         healthy = hh["T50"] - hh.groupby("unit_id")["T50"].transform("mean")
         healthy = healthy.to_numpy(dtype=float)
-    det = StatisticalAnomalyDetector(threshold_sigma=3.0, ewma_alpha=0.10, healthy_cycle_limit=world.H,
+    det = StatisticalAnomalyDetector(threshold_sigma=THRESHOLD_SIGMA, ewma_alpha=EWMA_ALPHA, healthy_cycle_limit=world.H,
                                      min_consecutive_breaches=K_CONSEC).calibrate(healthy)
     parts = []
     for uid, g in blind.groupby("unit_id", sort=True):
@@ -121,7 +122,7 @@ def raw_t50_scores(world: World, blind: pd.DataFrame, engine_offset: bool = Fals
     return pd.concat(parts, ignore_index=True)
 
 
-def raw_mewma_scores(world: World, blind: pd.DataFrame, sensors: list[str], lam: float = 0.10, alpha: float = 0.0027, engine_offset: bool = False) -> pd.DataFrame:
+def raw_mewma_scores(world: World, blind: pd.DataFrame, sensors: list[str], lam: float = MEWMA_LAMBDA, alpha: float = MEWMA_ALPHA, engine_offset: bool = False) -> pd.DataFrame:
     """MEWMA nos sensores brutos; limite = quantil 1 - alpha do T² saudável."""
     mon = MultivariateResidualMonitor(sensors=sensors, lam=lam, alpha=alpha, healthy_cycle_limit=world.H)
     h = world.train.loc[world.train["cycle"] <= world.H].sort_values(["unit_id", "cycle"])
@@ -146,7 +147,7 @@ def raw_mewma_scores(world: World, blind: pd.DataFrame, sensors: list[str], lam:
 def regime_scores(world: World, blind: pd.DataFrame, seed: int, engine_offset: bool = True, mewma_offset: bool = True) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, list[str]]:
     """Detectores da tese: EWMA do T50 por regime (com e sem portão) e MEWMA de 13 resíduos."""
     tr, te = world.regimes.transform(world.train), world.regimes.transform(blind)
-    vs = VirtualSensor(target_sensor="T50", mode="exogenous", ewma_alpha=0.10, min_consecutive_breaches=K_CONSEC,
+    vs = VirtualSensor(target_sensor="T50", mode="exogenous", ewma_alpha=EWMA_ALPHA, min_consecutive_breaches=K_CONSEC,
                        healthy_cycle_limit=world.H, random_state=seed, engine_offset=engine_offset)
     mv = MultivariateResidualMonitor(healthy_cycle_limit=world.H, random_state=seed, engine_offset=mewma_offset)
     with warnings.catch_warnings():
@@ -161,7 +162,7 @@ def regime_scores(world: World, blind: pd.DataFrame, seed: int, engine_offset: b
     return t50, nogate, mvs, list(mv.sensors_)
 
 
-def signed_ewma_ratio(z: np.ndarray, lam: float = 0.10, L: float = 3.0) -> np.ndarray:
+def signed_ewma_ratio(z: np.ndarray, lam: float = EWMA_ALPHA, L: float = THRESHOLD_SIGMA) -> np.ndarray:
     """EWMA clássica com sinal (Roberts, 1959) dividida pelo seu limite de L sigmas."""
     z = np.asarray(z, dtype=float)
     w = np.empty(len(z))
@@ -173,7 +174,7 @@ def signed_ewma_ratio(z: np.ndarray, lam: float = 0.10, L: float = 3.0) -> np.nd
     return np.abs(w) / limit
 
 
-def iforest_ratio(model, calibration: np.ndarray, rows: np.ndarray, alpha: float = 0.0027) -> np.ndarray:
+def iforest_ratio(model, calibration: np.ndarray, rows: np.ndarray, alpha: float = MEWMA_ALPHA) -> np.ndarray:
     """Isolation Forest reescalado: mediana da calibração = 0, quantil 1 - alpha = 1."""
     base = -model.score_samples(calibration)
     m, q = float(np.median(base)), float(np.quantile(base, 1 - alpha))
@@ -185,7 +186,7 @@ def extra_scores(world: World, blind: pd.DataFrame, seed: int, engine_offset: bo
     from sklearn.ensemble import IsolationForest
 
     tr, te = world.regimes.transform(world.train), world.regimes.transform(blind)
-    vs = VirtualSensor(target_sensor="T50", mode="exogenous", ewma_alpha=0.10, min_consecutive_breaches=K_CONSEC,
+    vs = VirtualSensor(target_sensor="T50", mode="exogenous", ewma_alpha=EWMA_ALPHA, min_consecutive_breaches=K_CONSEC,
                        healthy_cycle_limit=world.H, random_state=seed, engine_offset=engine_offset)
     mv = MultivariateResidualMonitor(healthy_cycle_limit=world.H, random_state=seed, engine_offset=mewma_offset)
     with warnings.catch_warnings():

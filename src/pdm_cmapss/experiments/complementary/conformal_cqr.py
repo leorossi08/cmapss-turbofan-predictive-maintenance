@@ -36,7 +36,7 @@ from pdm_cmapss.monitoring.alerts import (
 from pdm_cmapss.monitoring.layer import MEWMA_CALIBRATION_MONITORING, _policy_grid, compute_fleet_alarms
 from pdm_cmapss.monitoring.uncertainty import ConformalRULInterval, interval_metrics
 from pdm_cmapss.pipeline.extra_models import fit_predict
-from pdm_cmapss.protocol import TEST_RATIO
+from pdm_cmapss.protocol import CONFORMAL_ALPHA, TEST_RATIO
 
 def fit_cqr_from_quantiles(
     y_cal: np.ndarray,
@@ -302,10 +302,10 @@ def run_exp_a(seeds: list[int], out: Path, tables: Path, params_dir: Path, n_job
             y_true = bundle["te_meta"]["RUL"].to_numpy(dtype=float)
             pred = bundle["pred_point"]
 
-            mon = ConformalRULInterval(alpha=0.10, n_bins=3).fit(y_cal, bundle["oof_point"])
+            mon = ConformalRULInterval(alpha=CONFORMAL_ALPHA, n_bins=3).fit(y_cal, bundle["oof_point"])
             lo_mon, hi_mon = mon.predict_interval(pred)
 
-            q_corr = fit_cqr_from_quantiles(y_cal, bundle["oof_q05"], bundle["oof_q95"], alpha=0.10)
+            q_corr = fit_cqr_from_quantiles(y_cal, bundle["oof_q05"], bundle["oof_q95"], alpha=CONFORMAL_ALPHA)
             lo_cqr, hi_cqr = apply_cqr_interval(bundle["pred_q05"], bundle["pred_q95"], q_corr)
 
             variants = (

@@ -34,13 +34,24 @@ def test_manifest_figures_are_all_generated_by_gerar():
     assert in_manifest <= produced, sorted(in_manifest - produced)
 
 
+VERSIONED_RECORD = (
+    "results/monitoring_fd004/tables/virtual_sensor_residuals_t50_h50.csv",
+    "results/monitoring_fd004/tables/envelope_scored_trace_h50.csv",
+    "results/rul_trajectories/exp_a_trajetorias_seed42.csv",
+)
+
+
 def test_versioned_inputs_of_the_figures_exist():
-    for rel in (
-        "results/monitoring_fd004/tables/virtual_sensor_residuals_t50_h50.csv",
-        "results/monitoring_fd004/tables/envelope_scored_trace_h50.csv",
-        "results/rul_trajectories/exp_a_trajetorias_seed42.csv",
-    ):
-        assert (ROOT / rel).is_file(), rel
+    """The small versioned slice of results/ is a record, not an input: a clone without it still runs."""
+    missing = [rel for rel in VERSIONED_RECORD if not (ROOT / rel).is_file()]
+    if missing:
+        pytest.skip(f"clone without the versioned slice of results/ ({len(missing)} files): the figures use the run's own outputs")
+
+
+def test_f27_prefers_the_run_output_over_the_versioned_record():
+    """F27 reads results/complementary/ (this run) and falls back to results/rul_trajectories/ (versioned) only if absent."""
+    text = (FIG / "gain_and_conformal.py").read_text(encoding="utf-8")
+    assert 0 <= text.index('RES / "complementary" / "exp_a_trajetorias_seed42.csv"') < text.index('RES / "rul_trajectories"')
 
 
 def test_figure_scripts_do_not_need_torch():
