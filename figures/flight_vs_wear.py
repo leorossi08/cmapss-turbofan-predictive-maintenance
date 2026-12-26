@@ -20,6 +20,7 @@ from pdm_cmapss.reporting import viz_style as vs  # noqa: E402
 from _estilo import DPI, LARGURA, aplicar_estilo, inteiro, virgula  # noqa: E402
 
 FIG = Path(__file__).resolve().parent / "output"
+XMIN = 1000  # °R; o eixo não parte do zero
 SAUDAVEL, FIM = 50, 10  # primeiros e últimos ciclos de cada motor, como na tabela dos modos de falha
 
 
@@ -46,10 +47,11 @@ def voo_vs_desgaste() -> None:
     aplicar_estilo()
     fig, ax = plt.subplots(figsize=(LARGURA, 3.7))
     for y, (_, g) in enumerate(r.iterrows()):
-        ax.plot([1020, g["saudavel"]], [y, y], color=vs.GRID, lw=0.8, zorder=1)
-        ax.plot(g["saudavel"], y, "o", ms=8, color=vs.SERIES[0], zorder=3, ls="none", label="média com o motor saudável" if y == 0 else None)
-        ax.plot([g["saudavel"], g["fim"]], [y, y], color=vs.SERIES[1], lw=5, solid_capstyle="butt", zorder=2,
-                label="desgaste até o fim de vida" if y == 0 else None)
+        ax.plot([XMIN, g["saudavel"]], [y, y], color=vs.GRID, lw=0.8, zorder=1)
+        ax.plot(g["saudavel"], y, "o", ms=9, color=vs.SERIES[0], zorder=2, ls="none", label="média nos 50 primeiros ciclos" if y == 0 else None)
+        # A barra fica por cima do ponto e parte do centro dele: o comprimento visível é o desgaste inteiro.
+        ax.plot([g["saudavel"], g["fim"]], [y, y], color=vs.SERIES[1], lw=4.5, solid_capstyle="butt", zorder=3,
+                label="desgaste: alta até os 10 últimos ciclos" if y == 0 else None)
         ax.text(g["fim"] + 6, y, f"+{virgula(g['desgaste'])} °R", va="center", ha="left", fontsize=9.5, fontweight="bold")
     y_voo = -0.95
     ax.annotate("", xy=(r["saudavel"].max(), y_voo), xytext=(r["saudavel"].min(), y_voo),
@@ -60,12 +62,14 @@ def voo_vs_desgaste() -> None:
         ax.plot([x, x], [y_voo, y], color=vs.INK_2, lw=0.8, ls=":", zorder=1)
     ax.set_yticks(range(len(r)), [f"{milhar(round(g['setting_1']) * 1000)} pés · Mach {virgula(abs(g['setting_2']), 2)} · manete {inteiro(g['setting_3'])}"
                                   for _, g in r.iterrows()])
-    ax.set_ylim(len(r) - 0.5, -1.65), ax.set_xlim(1020, 1485)
+    ax.annotate("regime de voo", xy=(0, y_voo), xycoords=("axes fraction", "data"), xytext=(-4, 0), textcoords="offset points",
+                ha="right", va="center", fontsize=9.5, fontweight="bold", color=vs.INK_2)
+    ax.set_ylim(len(r) - 0.5, -1.65), ax.set_xlim(XMIN, 1500)
     ax.xaxis.set_major_formatter(lambda v, _: milhar(v))
     ax.set_xlabel("T50 médio (°R)")
-    ax.legend(loc="upper center", bbox_to_anchor=(0.36, -0.17), ncol=2, handletextpad=0.5, columnspacing=1.6)
     vs.style_axes(ax, grid="")
-    fig.tight_layout()
+    fig.legend(*ax.get_legend_handles_labels(), loc="lower center", ncol=2, handlelength=1.4, handletextpad=0.6, columnspacing=2.2)
+    fig.tight_layout(rect=(0, 0.075, 0.99, 1))
     FIG.mkdir(exist_ok=True)
     fig.savefig(FIG / "F28_voo_vs_desgaste.png", dpi=DPI)
     plt.close(fig)
