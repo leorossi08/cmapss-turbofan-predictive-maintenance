@@ -21,6 +21,7 @@ RAIZ = AQUI.parent
 # número no PDF -> (arquivo gerado, script, argumentos)
 FIGURAS: dict[str, tuple[str, str, tuple[str, ...]]] = {
     "1.1": ("F24_bruto_vs_residuo.png", "raw_vs_residual.py", ()),
+    "2.2": ("F28_voo_vs_desgaste.png", "flight_vs_wear.py", ()),
     "5.4": ("F05_carta_controle_residuo_fd004.png", "control_chart.py", ("--so", "f05")),
     "5.2": ("F23_decomposicao_ganho.png", "gain_and_conformal.py", ()),
     "5.3": ("F12_deteccao_acumulada.png", "detection_curves.py", ()),
