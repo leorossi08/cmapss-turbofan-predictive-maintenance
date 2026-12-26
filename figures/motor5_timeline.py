@@ -60,9 +60,9 @@ def desenhar(d: pd.DataFrame) -> plt.Figure:
     assert (virgula(mewma["t2"]), virgula(limite), virgula(cruza["RUL_lower"])) == ("71,9", "69,5", "14,7")
 
     estilo()
-    fig = plt.figure(figsize=(LARGURA, 13.5 / 2.54))
-    a = fig.add_axes([0.12, 0.635, 0.845, 0.28])
-    b = fig.add_axes([0.12, 0.175, 0.845, 0.42], sharex=a)
+    fig = plt.figure(figsize=(LARGURA, 6.7))
+    a = fig.add_axes([0.12, 0.632, 0.845, 0.283])
+    b = fig.add_axes([0.12, 0.158, 0.845, 0.442], sharex=a)
 
     for ax in (a, b):
         ax.grid(True)
@@ -84,7 +84,7 @@ def desenhar(d: pd.DataFrame) -> plt.Figure:
                arrowprops=dict(arrowstyle="->", color=TINTA_2, lw=1, shrinkB=7))
     a.annotate("", xy=(ca, 3), xytext=(fim, 3), arrowprops=dict(arrowstyle="<->", color=TINTA, lw=1, shrinkA=0, shrinkB=0))
     a.text((ca + cc) / 2, 3.5, f"{fim - ca} ciclos antes do fim de vida", ha="center", va="bottom")
-    a.set_ylabel("Detectar: $T^2$ (log)")
+    a.set_ylabel("Detectar: $T^2$ da MEWMA (log)")
     a.tick_params(labelbottom=False)
     topo = dict(xycoords=a.get_xaxis_transform(), textcoords="offset points", va="bottom", annotation_clip=False)
     a.annotate(f"alarme da MEWMA\nciclo {ca}", (ca, 1), (0, 5), ha="center", color=LARANJA, **topo)
@@ -100,7 +100,7 @@ def desenhar(d: pd.DataFrame) -> plt.Figure:
     b.plot(cc, cruza["RUL_lower"], "D", ms=7, mfc="white", mec=VERMELHO, mew=1.8, ls="none", zorder=5,
            label=f"limite inferior no ciclo {cc}: {virgula(cruza['RUL_lower'])}")
     b.plot(cc, cruza["RUL_true"], "o", ms=7, mfc=TINTA, mec="white", mew=1.4, zorder=5)
-    b.annotate(f"RUL verdadeira no\nciclo {cc}: {int(cruza['RUL_true'])} ciclos", xy=(cc, cruza["RUL_true"]), xytext=(121, 28.5), ha="center", va="center",
+    b.annotate(f"RUL verdadeira\nno ciclo {cc}:\n{int(cruza['RUL_true'])} ciclos", xy=(cc, cruza["RUL_true"]), xytext=(122, 28), ha="center", va="center",
                linespacing=1.15, arrowprops=dict(arrowstyle="->", color=TINTA_2, lw=1, shrinkB=6))
     b.set_ylim(-4, 134)
     b.set_yticks([0, CRITICO, 25, 50, 75, 100, TETO])
@@ -110,10 +110,10 @@ def desenhar(d: pd.DataFrame) -> plt.Figure:
     b.set_xlim(0, XMAX)
     b.set_xticks(range(0, 201, 25))
     b.set_xlabel("ciclo de operação (motor 5, FD004)")
-    b.legend(loc="upper center", bbox_to_anchor=(0.46, -0.204), ncol=3, frameon=False, handlelength=2.8, columnspacing=1.6, borderaxespad=0)
+    b.legend(loc="upper center", bbox_to_anchor=(0.46, -0.155), ncol=3, frameon=False, handlelength=2.8, columnspacing=1.6, borderaxespad=0)
 
     # ampliação em torno do cruzamento
-    z = b.inset_axes([0.085, 0.125, 0.31, 0.285], zorder=6)
+    z = b.inset_axes([0.085, 0.085, 0.31, 0.33], zorder=6)
     perto = d[c.between(cc - 8, cc + 8)]
     z.grid(True)
     z.axhline(CRITICO, color=VERMELHO, lw=1.6, ls=":")
@@ -125,8 +125,6 @@ def desenhar(d: pd.DataFrame) -> plt.Figure:
     z.set_xlim(cc - 8.6, cc + 8.6), z.set_ylim(9, 23)
     z.set_xticks([cc - 6, cc, cc + 6]), z.set_yticks([10, CRITICO, 20])
     z.tick_params(labelsize=9)
-    for rotulo in z.get_yticklabels():  # a linha do limite crítico não risca o "10"
-        rotulo.set_bbox(dict(facecolor="white", edgecolor="none", pad=0.8))
     z.set_title("limite inferior, ampliado", fontsize=9, pad=3)
     return fig
 
