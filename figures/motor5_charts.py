@@ -24,7 +24,7 @@ from pdm_cmapss.protocol import H_NATIVE, MEWMA_CALIBRATION_NATIVE, PERSISTENCE_
 from _estilo import DPI, LARGURA, virgula  # noqa: E402
 
 FIG = Path(__file__).resolve().parent / "output"
-MOTOR, SEMENTE, ALTURA = 5, 42, 5.2  # polegadas; com 5,2 a figura e o parágrafo que a descreve cabem na mesma página
+MOTOR, SEMENTE, ALTURA = 5, 42, 7.0  # polegadas; 7,0 cabe em 0,75 da altura do texto
 
 TINTA, TINTA_2, EIXO, GRADE, FAIXA = "#0b0b0b", "#52514e", "#c3c2b7", "#e1e0d9", "#efeee9"
 AZUL, LARANJA, VERDE, VERMELHO, CINZA = "#2a78d6", "#eb6834", "#1baf7a", "#d03b3b", "#a9a79e"
@@ -80,8 +80,8 @@ def desenhar(carta: pd.DataFrame, sensores: list[str]) -> plt.Figure:
     })
     ciclo, fim = carta["cycle"], int(carta["cycle"].max())
     mewma, ewma = alarme(carta, "t2", "ucl"), alarme(carta, "ewma", "ewma_ucl")
-    fig, eixos = plt.subplots(3, 1, figsize=(LARGURA, ALTURA), sharex=True, height_ratios=[1.1, 0.85, 1.25])
-    fig.subplots_adjust(left=0.118, right=0.985, top=0.899, bottom=0.092, hspace=0.13)
+    fig, eixos = plt.subplots(3, 1, figsize=(LARGURA, ALTURA), sharex=True, height_ratios=[1.12, 1, 1])
+    fig.subplots_adjust(left=0.118, right=0.985, top=0.925, bottom=0.068, hspace=0.12)
     for ax in eixos:
         for lado in ("top", "right"):
             ax.spines[lado].set_visible(False)
@@ -102,10 +102,10 @@ def desenhar(carta: pd.DataFrame, sensores: list[str]) -> plt.Figure:
     for s, estilo in DESTAQUES.items():
         topo.plot(ciclo, carta[s], zorder=5 if s == "T50" else 4, label=s, **estilo)
     topo.annotate("T50", (fim, carta["T50"].iloc[-1]), xytext=(5, 0), textcoords="offset points", va="center", color=AZUL)
-    topo.set(ylim=(-2.2, 10.8), yticks=range(-2, 11, 2), ylabel=r"$W_t$ ($\sigma$)")
+    topo.set(ylim=(-2.2, 10.8), yticks=range(-2, 11, 2), ylabel=r"$W_t$ de cada sensor ($\sigma$)")
     ordem = {rotulo: h for h, rotulo in zip(*topo.get_legend_handles_labels())}
     nomes = [*DESTAQUES, f"os outros {len(outros)} sensores"]
-    topo.legend([ordem[n] for n in nomes], nomes, loc="upper left", ncol=2, frameon=False, handlelength=2.0, columnspacing=0.9, labelspacing=0.2, borderaxespad=0.2)
+    topo.legend([ordem[n] for n in nomes], nomes, loc="upper left", frameon=False, handlelength=2.6, labelspacing=0.3, borderaxespad=0.3)
 
     y = topo.get_xaxis_transform()
     for x, texto, cor, lado in (
@@ -122,8 +122,8 @@ def desenhar(carta: pd.DataFrame, sensores: list[str]) -> plt.Figure:
     meio.plot([0, fim], [mewma["ucl"]] * 2, color=VERMELHO, lw=1.3, ls=(0, (5, 2)), zorder=3)
     meio.text(2.5, mewma["ucl"] * 1.25, f"limite do alarme: {virgula(mewma['ucl'])}", color=VERMELHO, va="bottom")
     meio.plot(mewma["cycle"], mewma["t2"], "o", ms=7, mfc="white", mec=LARANJA, mew=1.8, zorder=6)
-    meio.annotate(f"$T^2$ = {virgula(mewma['t2'])}", (mewma["cycle"], mewma["t2"]), xytext=(70, 1100), ha="center", arrowprops=seta)
-    meio.set(yscale="log", ylim=(2, 30000), ylabel=r"$T^2$ (escala log)")
+    meio.annotate(f"$T^2$ = {virgula(mewma['t2'])}", (mewma["cycle"], mewma["t2"]), xytext=(70, 900), ha="center", arrowprops=seta)
+    meio.set(yscale="log", ylim=(2, 30000), ylabel=r"$T^2$ da MEWMA (escala log)")
     meio.set_yticks([10, 100, 1000, 10000], ["10", "100", "1.000", "10.000"])
 
     base = eixos[2]
@@ -134,9 +134,9 @@ def desenhar(carta: pd.DataFrame, sensores: list[str]) -> plt.Figure:
     base.annotate(f"EWMA = {virgula(ewma['ewma'], 2)}\nlimite = {virgula(ewma['ewma_ucl'], 2)}", (ewma["cycle"], ewma["ewma"]), xytext=(155, 6.1), ha="center", arrowprops=seta)
     na_janela = carta.loc[(carta["cycle"] <= H_NATIVE) & (carta["ewma"] >= carta["ewma_ucl"]), "cycle"]
     base.annotate(f"ciclos {na_janela.min()} a {na_janela.max()}: na janela,\nnão disparam alarme", (na_janela.mean(), carta["ewma"][na_janela.index].mean()),
-                  xytext=(H_NATIVE / 2 + 3, 3.45), ha="center", color=TINTA_2, fontsize=8.5, arrowprops=seta)
+                  xytext=(H_NATIVE / 2 + 3, 3.75), ha="center", color=TINTA_2, fontsize=8.5, arrowprops=seta)
     base.set(ylim=(0, 8.6), yticks=range(0, 9, 2), xlim=(0, 205), xticks=range(0, 201, 25), ylabel=r"EWMA do T50 ($\sigma$)", xlabel=f"ciclo de operação (motor {MOTOR}, FD004)")
-    base.legend(loc="upper left", frameon=False, handlelength=2.4, labelspacing=0.15, borderaxespad=0.1)
+    base.legend(loc="upper left", frameon=False, handlelength=2.6, labelspacing=0.3, borderaxespad=0.3)
     fig.align_ylabels(eixos)
     return fig
 

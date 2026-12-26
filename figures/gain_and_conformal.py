@@ -61,7 +61,7 @@ def decomposicao() -> None:
     assert sel_ic.loc["FD002", "p_holm"] >= 0.05, "FD002: o texto diz que o ganho não é significativo após Holm"
 
     aplicar_estilo()
-    fig, ax = plt.subplots(figsize=(LARGURA, 4.02))
+    fig, ax = plt.subplots(figsize=(LARGURA, 5.4))
     w = 0.29
     ax.axvspan(2.5, 3.5, color=FAIXA, lw=0, zorder=0)
     for k, (lab, d, col, hatch) in enumerate(series):
@@ -83,7 +83,7 @@ def decomposicao() -> None:
         colchete(i - w, i + w, 111, f"ganho {inteiro(et[u] - bruto[u])}")
     ax.set_xticks(range(len(SUBSETS))), ax.set_xticklabels([f"{s}\n{DESC[s]}" for s in SUBSETS], fontsize=9.5)
     ax.get_xticklabels()[3].set_fontweight("bold")
-    ax.set_xlim(-0.5, 3.5), ax.set_ylim(0, 147), ax.set_yticks([0, 20, 40, 60, 80, 100]), ax.set_ylabel("poder de detecção da MEWMA (%)", y=50 / 147)
+    ax.set_xlim(-0.5, 3.5), ax.set_ylim(0, 142), ax.set_yticks([0, 20, 40, 60, 80, 100]), ax.set_ylabel("poder de detecção da MEWMA (%)", y=50 / 142)
     vs.style_axes(ax)
     ax.spines["left"].set_bounds(0, 100)
     fig.legend(*ax.get_legend_handles_labels(), loc="upper center", ncol=3, fontsize=9.5, frameon=False, handlelength=1.6, columnspacing=1.8, handletextpad=0.5)

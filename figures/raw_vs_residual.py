@@ -44,7 +44,7 @@ def bruto_vs_residuo() -> None:
     assert 20 <= desgaste <= 30, f"desgaste de {desgaste:.1f} °R fora da faixa de 20 a 30 °R citada no texto"
 
     aplicar_estilo()
-    fig, (a, b) = plt.subplots(2, 1, figsize=(LARGURA, 10 / 2.54), sharex=True, gridspec_kw={"height_ratios": [1.12, 1]})
+    fig, (a, b) = plt.subplots(2, 1, figsize=(LARGURA, 6.3), sharex=True, gridspec_kw={"height_ratios": [1, 1.05]})
 
     # o regime é identificado pela altitude, como na figura do voo contra o desgaste; médias muito
     # próximas (menos de 15 °R) dividem a mesma faixa visual e o mesmo rótulo, e a segunda sai vazada
@@ -60,12 +60,12 @@ def bruto_vs_residuo() -> None:
         else:
             grupos.append([m])
     for g in grupos:
-        a.text(fim + 8, sum(g) / len(g), " e ".join(milhar(v) for v in g), ha="left", va="center", fontsize=9, color=vs.INK, bbox=FUNDO)
-    a.text(fim + 8, medias.max() + 45, "média (°R)", ha="left", va="bottom", fontsize=9, color=vs.INK_2)
-    x_seta = 474
+        a.text(fim + 8, sum(g) / len(g), "\ne ".join(milhar(v) for v in g), ha="left", va="center", fontsize=9, color=vs.INK, bbox=FUNDO)
+    a.text(fim + 8, medias.max() + 30, "média (°R)", ha="left", va="bottom", fontsize=9, color=vs.INK_2)
+    x_seta = 454
     a.annotate("", xy=(x_seta, medias.max()), xytext=(x_seta, medias.min()), arrowprops=dict(arrowstyle="<->", color=vs.INK, lw=1.2, shrinkA=0, shrinkB=0))
-    a.text(x_seta + 7, (medias.max() + medias.min()) / 2, f"{inteiro(amplitude)} °R\nneste motor", rotation=90, ha="left", va="center", fontsize=9.5, fontweight="bold", bbox=FUNDO)
-    a.set_ylim(985, 1640)
+    a.text(x_seta + 7, (medias.max() + medias.min()) / 2, f"{inteiro(amplitude)} °R neste motor", rotation=90, ha="left", va="center", fontsize=9.5, fontweight="bold", bbox=FUNDO)
+    a.set_ylim(1005, 1550)
     legenda = a.legend(loc="upper left", ncol=6, fontsize=9, handletextpad=0.1, columnspacing=0.7, borderaxespad=0.1, markerscale=1.3,
                        title="regime de voo, pela altitude em pés (na ordem das faixas)", title_fontsize=9, alignment="left")
     legenda.get_title().set_color(vs.INK_2)
@@ -84,14 +84,14 @@ def bruto_vs_residuo() -> None:
     b.annotate("", xy=(x_seta, desgaste), xytext=(x_seta, 0), arrowprops=dict(arrowstyle="<->", color=vs.INK, lw=1.2, shrinkA=0, shrinkB=0))
     b.text(x_seta + 7, desgaste / 2, f"desgaste\n+{virgula(desgaste)} °R", rotation=90, ha="left", va="center", fontsize=9.5, fontweight="bold", bbox=FUNDO)
     b.text(fim + 8, desgaste + 1.2, f"ciclo {fim}\n(fim de vida)", ha="left", va="bottom", fontsize=9, bbox=FUNDO)
-    b.set_ylim(-12, 60)
+    b.set_ylim(-12, 47)
     b.set_ylabel("T50 medido − esperado (°R)"), b.set_xlabel("ciclo (voo)")
     b.set_title("Sem o regime: aparece o desgaste (escala ampliada)", loc="left")
-    b.legend(loc="upper left", bbox_to_anchor=(0.12, 1.05), frameon=True, facecolor=vs.SURFACE, edgecolor="none", framealpha=1, handletextpad=0.5, labelspacing=0.2, fontsize=9)
-    b.set_xlim(-6, 509), b.set_xticks(range(0, 401, 50))
+    b.legend(loc="upper left", bbox_to_anchor=(0.12, 1.02), frameon=False, handletextpad=0.5)
+    b.set_xlim(-6, 489), b.set_xticks(range(0, 401, 50))
     for ax in (a, b):
         vs.style_axes(ax)
-    fig.tight_layout(h_pad=0.8, pad=0.4)
+    fig.tight_layout(h_pad=1.5)
     fig.savefig(FIG / "F24_bruto_vs_residuo.png", dpi=DPI)
     plt.close(fig)
 
