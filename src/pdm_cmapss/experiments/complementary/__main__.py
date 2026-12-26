@@ -7,7 +7,7 @@ import argparse
 from pdm_cmapss.config import DEFAULT_RESULTS_DIR
 from pdm_cmapss.experiments.complementary import OUT_DIR, SUBSETS_ALL
 
-STUDIES = ("sensors", "failure_modes", "native", "exogeneity", "conformal", "interval_width", "decomposition", "blocks", "tables", "compare")
+STUDIES = ("sensors", "failure_modes", "native", "exogeneity", "conformal", "interval_width", "point_seeds", "decomposition", "blocks", "tables", "compare")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -51,6 +51,10 @@ def main(argv: list[str] | None = None) -> int:
         from pdm_cmapss.experiments.complementary import interval_width
 
         interval_width.main(["--seeds", *seeds, "--jobs", jobs])  # reference model, width near failure
+    if "point_seeds" in args.studies:
+        from pdm_cmapss.experiments.complementary import point_rule_seeds
+
+        point_rule_seeds.main(["--seeds", *seeds, "--jobs", jobs])  # point rule on FD004: engine 114 and the model seed
     if "decomposition" in args.studies:
         from pdm_cmapss.experiments.complementary import model_decomposition
 
