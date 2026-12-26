@@ -13,8 +13,8 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from pdm_cmaps.experiments.complementary import motor_traces  # noqa: E402
-from pdm_cmaps.reporting import viz_style as vs  # noqa: E402
+from pdm_cmapss.experiments.complementary import motor_traces  # noqa: E402
+from pdm_cmapss.reporting import viz_style as vs  # noqa: E402
 from _estilo import DPI, LARGURA, aplicar_estilo, inteiro, virgula  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
@@ -46,7 +46,7 @@ def bruto_vs_residuo() -> None:
     for (regime, m), marca in zip(medias.items(), MARCAS):
         g = d[d["regime_id"] == regime]
         a.scatter(g["cycle"], g["T50"], s=13 if marca != "x" else 16, marker=marca, lw=0.9,
-                  color=vs.SERIES[0] if marca != "x" else vs.INK)
+                  color=vs.SERIES[0] if marca != "x" else vs.INK, label=f"regime {int(regime)}")
         if grupos and grupos[-1][-1] - m < 15:
             grupos[-1].append(m)
         else:
@@ -58,7 +58,8 @@ def bruto_vs_residuo() -> None:
     x_seta = 454
     a.annotate("", xy=(x_seta, medias.max()), xytext=(x_seta, medias.min()), arrowprops=dict(arrowstyle="<->", color=vs.INK, lw=1.2, shrinkA=0, shrinkB=0))
     a.text(x_seta + 7, (medias.max() + medias.min()) / 2, f"{inteiro(amplitude)} °R neste motor", rotation=90, ha="left", va="center", fontsize=9.5, fontweight="bold")
-    a.set_ylim(1005, 1470)
+    a.set_ylim(1005, 1525)
+    a.legend(loc="upper left", ncol=6, frameon=False, fontsize=8.5, handletextpad=0.1, columnspacing=1.0, borderaxespad=0.1)
     a.set_ylabel("T50 medido (°R)")
     a.yaxis.set_major_formatter(lambda v, _: f"{v:,.0f}".replace(",", "."))
     a.set_title("Sinal bruto: faixas das condições de voo (duas quase coincidem)", loc="left")

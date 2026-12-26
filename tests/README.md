@@ -4,7 +4,7 @@ One file per package layer. Run: `make test` or `python -m pytest`.
 
 | File | Layer | What it checks |
 |---|---|---|
-| `test_architecture.py` | `src/pdm_cmaps/` | layer dependency rules via the AST (pure `domain`, `reporting` only draws, `monitoring` without `reporting`, `detection` without `modeling`, acyclic graph) |
+| `test_architecture.py` | `src/pdm_cmapss/` | layer dependency rules via the AST (pure `domain`, `reporting` only draws, `monitoring` without `reporting`, `detection` without `modeling`, acyclic graph) |
 | `test_domain.py` | `domain/` | capped RUL target, metrics, NASA score, data schema |
 | `test_data.py` | `data/` | reading C-MAPSS, engine-level split **without leakage**, causal features |
 | `test_real_data.py` | `data/CMaps/`, `data/splits.py` | C-MAPSS file sizes (Section 2.3) and the frozen engine split of seeds 42, 7 and 123 (`fixtures/engine_split.csv`) |

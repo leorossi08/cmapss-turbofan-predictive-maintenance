@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pandas as pd
 
-from pdm_cmaps.experiments.complementary.compare import compare, margin
+from pdm_cmapss.experiments.complementary.compare import compare, margin
 
 
 def _write(tmp_path, name, frame):

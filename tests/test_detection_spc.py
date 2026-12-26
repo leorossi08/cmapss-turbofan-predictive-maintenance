@@ -3,8 +3,8 @@
 import numpy as np
 import pandas as pd
 
-from pdm_cmaps.detection.spc import StatisticalAnomalyDetector
-from pdm_cmaps.detection.virtual_sensor import VirtualSensor
+from pdm_cmapss.detection.spc import StatisticalAnomalyDetector
+from pdm_cmapss.detection.virtual_sensor import VirtualSensor
 
 
 def test_online_alarm_restriction_and_disaggregated_metrics():
@@ -63,7 +63,7 @@ def test_todo2_ewma_alpha_default_and_inertia():
 
 
 def test_multivariate_monitor_alarms_on_drift_not_on_healthy_engines():
-    from pdm_cmaps.detection.multivariate import MultivariateResidualMonitor
+    from pdm_cmapss.detection.multivariate import MultivariateResidualMonitor
 
     rng = np.random.default_rng(3)
     rows = []

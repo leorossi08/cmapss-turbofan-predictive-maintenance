@@ -3,7 +3,7 @@
 
 import numpy as np
 import pandas as pd
-from pdm_cmaps.detection.regime import RegimeDecoupler
+from pdm_cmapss.detection.regime import RegimeDecoupler
 
 from factories import make_synthetic_cmapss, sample_frame
 

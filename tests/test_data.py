@@ -3,14 +3,14 @@
 import numpy as np
 import pandas as pd
 import pytest
-from pdm_cmaps.data.features import (
+from pdm_cmapss.data.features import (
     CausalFeatureEngineer,
     engineer_causal_temporal_features,
 )
-from pdm_cmaps.data.loader import CMapssLoader
-from pdm_cmaps.data.splits import split_engine_units
-from pdm_cmaps.domain.schema import COLUMNS
-from pdm_cmaps.modeling.registry import get_model
+from pdm_cmapss.data.loader import CMapssLoader
+from pdm_cmapss.data.splits import split_engine_units
+from pdm_cmapss.domain.schema import COLUMNS
+from pdm_cmapss.modeling.registry import get_model
 
 from factories import make_synthetic_cmapss, sample_frame
 

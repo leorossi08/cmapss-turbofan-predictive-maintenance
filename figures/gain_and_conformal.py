@@ -15,8 +15,8 @@ from matplotlib.lines import Line2D
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from pdm_cmaps.experiments.injection import detection_study as fds  # noqa: E402
-from pdm_cmaps.reporting import viz_style as vs  # noqa: E402
+from pdm_cmapss.experiments.injection import detection_study as fds  # noqa: E402
+from pdm_cmapss.reporting import viz_style as vs  # noqa: E402
 from _estilo import DPI, LARGURA, aplicar_estilo, inteiro  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
@@ -33,7 +33,7 @@ def decomposicao() -> None:
     """Poder da MEWMA no degrau de 0,10 (o de 0,25 satura em 100 %) com três versões do sinal, com o deslocamento do motor em todos os detectores."""
     missing = [f for f in ("pareado_far_resumo.csv", "decomposicao_regime_modelo.csv", "contrastes_ic_principal.csv") if not (TAB / f).exists()]
     if missing:
-        raise FileNotFoundError(f"faltam {missing} em {TAB}: rode antes python -m pdm_cmaps --steps detection complementary")
+        raise FileNotFoundError(f"faltam {missing} em {TAB}: rode antes python -m pdm_cmapss --steps detection complementary")
     par = pd.read_csv(TAB / "pareado_far_resumo.csv")
     dec = pd.read_csv(TAB / "decomposicao_regime_modelo.csv")
     sel = lambda d: d[(d["H"] == H) & (d["budget"] == BUDGET) & (d["kind"] == "degrau") & (d["magnitude"] == 0.10)]

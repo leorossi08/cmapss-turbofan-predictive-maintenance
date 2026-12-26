@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import pytest
 
-from pdm_cmaps.experiments.rul.hyperparameters import HYPERPARAMETERS_DIR, MODELS, NETS, load_params, montar_modelo, slug
-from pdm_cmaps.modeling.registry import get_benchmark_pool
+from pdm_cmapss.experiments.rul.hyperparameters import HYPERPARAMETERS_DIR, MODELS, NETS, load_params, montar_modelo, slug
+from pdm_cmapss.modeling.registry import get_benchmark_pool
 
 SUBSETS = ("FD001", "FD002", "FD003", "FD004")
 

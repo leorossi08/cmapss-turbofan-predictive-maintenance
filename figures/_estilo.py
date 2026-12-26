@@ -9,7 +9,7 @@ import math
 
 import matplotlib.pyplot as plt
 
-from pdm_cmaps.reporting import viz_style as vs
+from pdm_cmapss.reporting import viz_style as vs
 
 LARGURA, DPI = 6.3, 300  # polegadas, pontos por polegada
 
