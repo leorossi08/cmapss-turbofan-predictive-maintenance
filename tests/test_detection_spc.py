@@ -2,6 +2,7 @@
 
 import numpy as np
 import pandas as pd
+import pytest
 
 from pdm_cmapss.detection.spc import StatisticalAnomalyDetector
 from pdm_cmapss.detection.virtual_sensor import VirtualSensor
@@ -86,3 +87,33 @@ def test_multivariate_monitor_alarms_on_drift_not_on_healthy_engines():
     first, _, _ = mon.alarms(mon.score(test))
     assert all(first[u] is not None for u in (9, 10, 11, 12))
     assert sum(first[u] is not None for u in (5, 6, 7, 8)) <= 1
+
+
+@pytest.mark.parametrize("unit", [9, 10, 11, 12])
+def test_alarm_does_not_change_when_the_series_is_cut_right_after_it(unit):
+    """No detector looks ahead: with the series cut at the confirming cycle, EWMA and MEWMA alarm at the same cycle."""
+    from pdm_cmapss.detection.multivariate import MultivariateResidualMonitor
+    from pdm_cmapss.detection.regime import RegimeDecoupler
+    from pdm_cmapss.detection.virtual_sensor import VirtualSensor
+
+    from factories import make_synthetic_cmapss
+
+    df = make_synthetic_cmapss(n_engines=12, seed=5)
+    regimes = RegimeDecoupler(n_clusters=6).fit(df[df["unit_id"] <= 8])
+    train, engine = regimes.transform(df[df["unit_id"] <= 8]), regimes.transform(df[df["unit_id"] == unit])
+
+    mewma = MultivariateResidualMonitor(sensors=("T24", "T30", "T50", "P30"), healthy_cycle_limit=25).fit(train)
+
+    def first_mewma(rows):
+        return mewma.alarms(mewma.score(rows))[0][unit]
+
+    def first_ewma(rows):
+        ewma = VirtualSensor(target_sensor="T50", healthy_cycle_limit=25, min_consecutive_breaches=2)
+        cycle = ewma.evaluate(train, rows)[1]["first_alarm_cycle"].iloc[0]
+        return None if pd.isna(cycle) else int(cycle)
+
+    for first in (first_mewma, first_ewma):
+        alarm = first(engine)
+        assert alarm is not None and alarm < engine["cycle"].max() - 5
+        assert first(engine[engine["cycle"] <= alarm + 1]) == alarm  # alarm + 1 confirms the two-cycle rule
+        assert first(engine[engine["cycle"] <= alarm]) is None  # one breach alone is not an alarm yet
