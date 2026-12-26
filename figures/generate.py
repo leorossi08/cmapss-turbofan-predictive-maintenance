@@ -1,7 +1,7 @@
 """Gera as figuras da monografia a partir das tabelas e dos resultados deste repositório.
 
     python figures/generate.py --lista        # tabela Figura -> arquivo -> script
-    python figures/generate.py 5.3           # gera só a Figura 5.3 (roda o script que a produz)
+    python figures/generate.py 4.4           # gera só a Figura 4.4 (roda o script que a produz)
     python figures/generate.py --todas        # gera todas as que têm script
 
 As imagens vão para figures/output/. As figuras estáticas (fotos e diagramas) não têm script aqui:
@@ -18,20 +18,21 @@ from pathlib import Path
 AQUI = Path(__file__).resolve().parent
 RAIZ = AQUI.parent
 
-# número no PDF -> (arquivo gerado, script, argumentos)
+# número no PDF da monografia em sete capítulos -> (arquivo gerado, script, argumentos)
 FIGURAS: dict[str, tuple[str, str, tuple[str, ...]]] = {
     "1.1": ("F24_bruto_vs_residuo.png", "raw_vs_residual.py", ()),
     "2.2": ("F28_voo_vs_desgaste.png", "flight_vs_wear.py", ()),
-    "5.4": ("F05_carta_controle_residuo_fd004.png", "control_chart.py", ("--so", "f05")),
-    "5.2": ("F23_decomposicao_ganho.png", "gain_and_conformal.py", ()),
-    "5.3": ("F12_deteccao_acumulada.png", "detection_curves.py", ()),
-    "5.5": ("F27_conformal_ajustado_cqr.png", "gain_and_conformal.py", ()),
+    "4.2": ("F29_poder_por_orcamento.png", "operating_curve.py", ()),
+    "4.3": ("F23_decomposicao_ganho.png", "gain_and_conformal.py", ()),
+    "4.4": ("F12_deteccao_acumulada.png", "detection_curves.py", ()),
+    "4.5": ("F05_carta_controle_residuo_fd004.png", "control_chart.py", ("--so", "f05")),
+    "6.1": ("F27_conformal_ajustado_cqr.png", "gain_and_conformal.py", ()),
 }
 
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("figura", nargs="?", help="número da figura no PDF, ex.: 5.3")
+    ap.add_argument("figura", nargs="?", help="número da figura no PDF, ex.: 4.4")
     ap.add_argument("--lista", action="store_true")
     ap.add_argument("--todas", action="store_true")
     a = ap.parse_args()

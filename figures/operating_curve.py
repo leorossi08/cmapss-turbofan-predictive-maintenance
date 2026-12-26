@@ -1,4 +1,4 @@
-"""F28: poder de cada detector conforme o orçamento de alarmes falsos (FD004, degrau de 10%, H = 25).
+"""F29: poder de cada detector conforme o orçamento de alarmes falsos (FD004, degrau de 10%, H = 25).
 
 Lê results/injecao_deteccao/runs (não versionado), gerado por:
     python -m pdm_cmapss.experiments.injection.detection_study --subsets FD004 --windows 25 --jobs 3
@@ -71,7 +71,7 @@ def desenhar(cur: pd.DataFrame) -> None:
     fig.legend(*ax.get_legend_handles_labels(), loc="lower center", ncol=2, handlelength=3.2)
     fig.tight_layout(rect=(0, 0.13, 1, 1))
     FIG.mkdir(exist_ok=True)
-    fig.savefig(FIG / "F28_poder_por_orcamento.png", dpi=DPI)
+    fig.savefig(FIG / "F29_poder_por_orcamento.png", dpi=DPI)
     plt.close(fig)
 
 
