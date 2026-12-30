@@ -16,7 +16,7 @@ sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from pdm_cmapss.experiments.complementary import motor_traces  # noqa: E402
 from pdm_cmapss.reporting import viz_style as vs  # noqa: E402
-from _estilo import DPI, LARGURA, aplicar_estilo, inteiro  # noqa: E402
+from _estilo import DPI, LARGURA, aplicar_estilo, inteiro, virgula  # noqa: E402
 
 FIG = Path(__file__).resolve().parent / "output"
 MOTOR = 88
@@ -41,36 +41,50 @@ def desenhar() -> None:
     n = d.groupby("regime_id").size()
 
     aplicar_estilo()
-    fig, (a, b) = plt.subplots(1, 2, figsize=(LARGURA, 3.8), gridspec_kw={"width_ratios": [1, 1.2], "wspace": 0.5})
+    fig = plt.figure(figsize=(LARGURA, 5.3))
+    gs = fig.add_gridspec(2, 2, width_ratios=[1.15, 1], height_ratios=[1, 0.36], left=0.0, right=0.985, top=0.95, bottom=0.03, wspace=0.5, hspace=0.22)
+    a = fig.add_subplot(gs[0, 0], projection="3d")
+    b = fig.add_subplot(gs[0, 1])
+    letras = "ABCDEF"
 
-    # painel da esquerda: as condições de cada voo (altitude e Mach); a potência (TRA) vai no rótulo
-    for (regime, m), marca in zip(medias.items(), MARCAS):
-        x, y = cond.loc[regime, "setting_1"], cond.loc[regime, "setting_2"]
-        a.scatter([x], [y], s=70, marker=marca, color=vs.SERIES[0], edgecolors=vs.INK, linewidths=0.6, zorder=4)
-        if cond.loc[regime, "setting_3"] < 100:
-            a.annotate("manete em 60%\n(nas outras, 100%)", (x, y), xytext=(0, -12), textcoords="offset points", ha="center", va="top", fontsize=8.5, color=vs.INK_2)
-    a.set_xlabel("altitude (mil pés)"), a.set_ylabel("número de Mach")
-    a.set_xlim(-4, 52), a.set_ylim(-0.08, 0.98), a.set_xticks(range(0, 51, 10))
-    a.set_title("Condições de voo", loc="left")
+    # painel da esquerda: as três variáveis de condição de voo, um ponto por regime
+    for (regime, m), marca, letra in zip(medias.items(), MARCAS, letras):
+        x, y, z = (cond.loc[regime, c] for c in ("setting_1", "setting_2", "setting_3"))
+        a.plot([x, x], [y, y], [50, z], color=vs.INK_2, lw=0.8, ls=":")
+        a.scatter([x], [y], [z], s=75, marker=marca, color=vs.SERIES[0], edgecolors=vs.INK, linewidths=0.6, depthshade=False)
+        a.text(x, y, z + 7, letra, fontsize=10, fontweight="bold", color=vs.INK, ha="center", va="bottom")
+    a.set_xlabel("altitude (mil pés)", labelpad=2), a.set_ylabel("número de Mach", labelpad=2), a.set_zlabel("potência (%)", labelpad=-4)
+    a.set_xlim(0, 45), a.set_ylim(0, 0.9), a.set_zlim(50, 110)
+    a.set_xticks(range(0, 46, 15)), a.set_yticks([0, 0.3, 0.6, 0.9]), a.set_zticks([60, 80, 100])
+    a.tick_params(labelsize=8, pad=0)
+    a.view_init(elev=18, azim=-52)
+    a.set_box_aspect((1.1, 1, 0.75), zoom=0.8)
+    a.set_title("As três condições de voo", loc="left", fontsize=10)
 
     # painel da direita: o T50 de cada voo, um regime por linha, da faixa mais quente à mais fria
     rng = np.random.default_rng(0)
-    for k, ((regime, m), marca) in enumerate(zip(medias.items(), MARCAS)):
+    for k, ((regime, m), marca, letra) in enumerate(zip(medias.items(), MARCAS, letras)):
         g = d[d["regime_id"] == regime]
-        y = k + rng.uniform(-0.22, 0.22, len(g))
-        b.scatter(g["T50"], y, s=11, marker=marca, color=vs.SERIES[0], alpha=0.75, linewidths=0, zorder=3)
+        yy = k + rng.uniform(-0.22, 0.22, len(g))
+        b.scatter(g["T50"], yy, s=11, marker=marca, color=vs.SERIES[0], alpha=0.75, linewidths=0, zorder=3)
         b.plot([m, m], [k - 0.34, k + 0.34], color=vs.INK, lw=1.6, zorder=5)
         b.text(g["T50"].max() + 6, k, f"{milhar(m)}", ha="left", va="center", fontsize=9, fontweight="bold", color=vs.INK)
     b.set_yticks(range(6))
-    b.set_yticklabels([f"{milhar(cond.loc[r, 'setting_1'] * 1000)} pés\n{n[r]} voos" for r in medias.index], fontsize=8.5)
+    b.set_yticklabels([f"{l}  ({n[r]} voos)" for l, r in zip(letras, medias.index)], fontsize=9)
     b.invert_yaxis()
-    b.set_xlim(1000, 1470)
+    b.set_xlim(1000, 1490)
     b.set_xlabel("T50 medido (°R); traço = média")
-    b.set_title("T50 do motor 88, por regime", loc="left")
-    b.grid(axis="x", color=vs.GRID, lw=0.7) if hasattr(vs, "GRID") else None
-    for ax in (a, b):
-        vs.style_axes(ax)
-    fig.tight_layout(pad=0.8)
+    b.set_title("T50 do motor 88, por regime", loc="left", fontsize=10)
+    vs.style_axes(b)
+
+    # legenda descritiva: marcador, letra e as três condições de cada regime
+    ax_leg = fig.add_subplot(gs[1, :])
+    ax_leg.axis("off")
+    from matplotlib.lines import Line2D
+    handles = [Line2D([], [], ls="", marker=marca, markersize=8, markerfacecolor=vs.SERIES[0], markeredgecolor=vs.INK, markeredgewidth=0.6) for marca in MARCAS]
+    rotulos = [f"{l}: {milhar(cond.loc[r, 'setting_1'] * 1000)} pés, Mach {virgula(cond.loc[r, 'setting_2'], 2)}, potência {inteiro(cond.loc[r, 'setting_3'])}%" for l, r in zip(letras, medias.index)]
+    ax_leg.legend(handles, rotulos, loc="center", ncol=2, fontsize=9, frameon=False, handletextpad=0.4, columnspacing=1.6, labelspacing=0.7,
+                  title="Regime de voo: altitude, número de Mach e potência", title_fontsize=9, alignment="center")
     fig.savefig(FIG / "F30_regimes_de_voo.png", dpi=DPI)
     plt.close(fig)
 
