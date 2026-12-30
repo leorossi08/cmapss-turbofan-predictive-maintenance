@@ -54,7 +54,7 @@ def bruto_vs_residuo() -> None:
         g = d[d["regime_id"] == regime]
         junto = bool(grupos) and grupos[-1][-1] - m < 15
         a.scatter(g["cycle"], g["T50"], s=13, marker=marca, lw=0.8, edgecolors=vs.SERIES[0],
-                  facecolors=vs.SURFACE if junto else vs.SERIES[0], label=milhar(altitude[regime]))
+                  facecolors=vs.SURFACE if junto else vs.SERIES[0], label=f"R{regime}")
         if junto:
             grupos[-1].append(m)
         else:
@@ -67,7 +67,7 @@ def bruto_vs_residuo() -> None:
     a.text(x_seta + 7, (medias.max() + medias.min()) / 2, f"{inteiro(amplitude)} °R neste motor", rotation=90, ha="left", va="center", fontsize=9.5, fontweight="bold", bbox=FUNDO)
     a.set_ylim(1005, 1550)
     legenda = a.legend(loc="upper left", ncol=6, fontsize=9, handletextpad=0.1, columnspacing=0.7, borderaxespad=0.1, markerscale=1.3,
-                       title="regime de voo, pela altitude em pés (na ordem das faixas)", title_fontsize=9, alignment="left")
+                       title="regime de voo (R0 a R5, em ordem de altitude: de 0 a 42.000 pés)", title_fontsize=9, alignment="left")
     legenda.get_title().set_color(vs.INK_2)
     a.set_ylabel("T50 medido (°R)")
     a.set_yticks(range(1100, 1401, 100))
