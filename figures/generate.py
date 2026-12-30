@@ -25,6 +25,7 @@ FIGURAS: dict[str, tuple[str, str, tuple[str, ...]]] = {
     "1.3": ("motor5-linha-do-tempo.png", "motor5_timeline.py", ()),
     "2.2": ("F28_voo_vs_desgaste.png", "flight_vs_wear.py", ()),
     "3.1": ("motor5-mewma.png", "motor5_charts.py", ()),
+    "4.1": ("teste-cego-estagios.png", "teste_cego_estagios.py", ()),
     "4.2": ("F29_poder_por_orcamento.png", "operating_curve.py", ()),
     "4.3": ("F23_decomposicao_ganho.png", "gain_and_conformal.py", ()),
     "4.4": ("F12_deteccao_acumulada.png", "detection_curves.py", ()),

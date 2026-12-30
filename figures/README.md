@@ -1,6 +1,6 @@
 # Figuras de dados dos slides e da monografia
 
-As figuras de dados que aparecem no deck de referência (54 páginas) e na monografia. A numeração da monografia é a da versão em sete capítulos; "—" indica figura que não está no deck. Saída de `python figures/generate.py` em `figures/output/`. Os scripts leem apenas o que a sua execução gerou em `results/`; rode antes `--steps detection monitoring complementary`. As Figuras 2.1, 4.1 e 5.1 são desenhos, e os seus scripts estão no repositório da monografia, em `explicativos/`.
+As figuras de dados que aparecem no deck de referência (54 páginas) e na monografia. A numeração da monografia é a da versão em sete capítulos; "—" indica figura que não está no deck. Saída de `python figures/generate.py` em `figures/output/`. Os scripts leem apenas o que a sua execução gerou em `results/`; rode antes `--steps detection monitoring complementary`. As Figuras 2.1 e 5.1 são desenhos, e os seus scripts estão no repositório da monografia, em `explicativos/`. A Figura 4.1 também é um desenho, mas segue o estilo das figuras de dados e por isso o script está aqui.
 
 | Slide | Figura na monografia | Arquivo no PDF | Script |
 |---|---|---|---|
@@ -9,6 +9,7 @@ As figuras de dados que aparecem no deck de referência (54 páginas) e na monog
 | — | 1.3 | `motor5-linha-do-tempo.png` | `figures/motor5_timeline.py` (exige antes `--steps monitoring --subsets FD004`) |
 | — | 2.2 | `F28_voo_vs_desgaste.png` | `figures/flight_vs_wear.py` (só dados brutos) |
 | — | 3.1 | `motor5-mewma.png` | `figures/motor5_charts.py` (só dados brutos) |
+| — | 4.1 | `teste-cego-estagios.png` | `figures/teste_cego_estagios.py` (sem dados) |
 | — | 4.2 | `F29_poder_por_orcamento.png` | `figures/operating_curve.py` (exige antes o estudo de injeção) |
 | 30 | 4.3 | `F23_decomposicao_ganho.png` | `figures/gain_and_conformal.py` |
 | 32 | 4.4 | `F12_deteccao_acumulada.png` | `figures/detection_curves.py` (exige antes o estudo de injeção) |
