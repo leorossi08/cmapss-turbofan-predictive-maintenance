@@ -1,4 +1,4 @@
-"""Figura 1.2: detectar, prever e decidir no motor 5 do FD004 (semente 42).
+"""Figura 1.3: detectar, prever e decidir no motor 5 do FD004 (semente 42).
 
 A RUL prevista e o intervalo vêm do passo de monitoramento, que precisa rodar antes:
     python -m pdm_cmapss --steps monitoring --subsets FD004
@@ -32,7 +32,7 @@ CRITICO, TETO, XMAX = 15, 125, 208
 def dados(timeline: Path) -> pd.DataFrame:
     """Por ciclo do motor: T² e limite da MEWMA, RUL verdadeira, prevista e intervalo."""
     if not timeline.exists():
-        raise FileNotFoundError(f"a Figura 1.2 precisa de {timeline}: rode antes --steps monitoring --subsets FD004")
+        raise FileNotFoundError(f"a Figura 1.3 precisa de {timeline}: rode antes --steps monitoring --subsets FD004")
     rul = pd.read_csv(timeline).query("unit_id == @MOTOR")[["cycle", "RUL_true", "RUL_pred", "RUL_lower", "RUL_upper"]]
     carta, _ = cartas()
     d = carta[["cycle", "t2", "ucl"]].merge(rul, on="cycle", validate="one_to_one")
