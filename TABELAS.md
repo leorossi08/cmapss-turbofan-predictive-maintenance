@@ -49,7 +49,7 @@ Também há o ablativo sem P15 e epr (`C. exogeneity`), sem CSV versionado: o po
 | A | Custos, cobertura e largura em `tables/monitoring_repeated_*` | modelo de referência (LightGBM) | XGBoost ajustado com CQR | Os CSVs versionados são do modelo anterior. O LightGBM de referência, refeito, é idêntico a eles. |
 | B | RMSE das redes (LSTM, CNN, Transformer) | CPU | diferença de até 3 ciclos no teste padrão e, em geral, até 2 no ajustado | Parte foi refeita em GPU (T4). Oito linhas do ajustado em CPU também diferiram, até 0,9 ciclo. |
 | C | Transformer ajustado, FD003, semente 123 | 29,5 (CPU) | 15,2 (GPU) | O treino publicado divergiu, o que explica o 18,5 ± 9,6 da Tabela B.7. Não foi repetido em CPU. |
-| D | Previsão pontual, c ≤ 20 (slide 46, Tabela 5.4) | custo 1,18; falhas 0,7 | custo 1,13; falhas 0,33 | Causa não investigada. |
+| D | Previsão pontual, c ≤ 20 (slide 46, Tabela 5.4) | custo 1,18; falhas 0,7 | custo 1,13; falhas 0,33 | Um único motor, o 114, por cerca de um ciclo. Mudando só a semente do modelo, cinco de seis treinos voltam a dar 1,18 (`C. point_seeds`). |
 | E | `conformal_modelo_ajustado_*.csv` | versionado | RMSE até 0,03; cobertura até 0,005; custo relativo até 4,3 na grade completa | Causa não investigada. |
 
 ## O que não foi testado

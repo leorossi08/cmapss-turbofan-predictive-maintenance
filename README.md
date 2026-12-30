@@ -109,7 +109,7 @@ Runs `experiments/complementary/` (sensor changes, failure modes, original engin
 
 ```bash
 python figures/generate.py --lista   # figure -> file -> script (see figures/README.md)
-python figures/generate.py --todas   # needs the steps detection and complementary to have run first
+python figures/generate.py --todas   # needs the steps detection, monitoring and complementary to have run first
 ```
 
 ## Layout
