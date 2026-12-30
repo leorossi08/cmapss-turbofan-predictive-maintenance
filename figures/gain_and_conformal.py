@@ -99,8 +99,8 @@ RES = ROOT / "results"
 
 
 MOTORES = (88, 204)  # os dois motores citados na legenda da figura
-HACHURAS = ("", "////", "xxxx", "")  # nível de alerta legível em preto e branco (Crítico fica cheio e escuro)
-CORES_NIVEL = (vs.STATUS[0], vs.STATUS[1], vs.STATUS[2], "#8f1f1f")
+HACHURAS = ("", "", "", "")  # sem hachura: os níveis são uma escala de cinza a laranja escuro, legível também em preto e branco
+CORES_NIVEL = ("#e9e8e2", "#f6cdb0", vs.SERIES[1], "#8a2b0e")  # a mesma escala de cor das demais figuras: cinza, laranja claro, laranja, laranja escuro
 LIMITES_NIVEL = ("> 60", "≤ 60", "≤ 30", "≤ 15")  # limite inferior que leva a cada nível, com c = 15
 
 
@@ -151,14 +151,14 @@ def conformal_ajustado() -> None:
             ax.plot(c, baixo, color="#1a4a86", lw=0.8)
             ax.plot(c, real, color=vs.INK, lw=1.8)
             ax.plot(c, pred, color=vs.SERIES[0], lw=1.4, ls="-")
-            ax.plot(c[saltos], baixo[saltos], ls="none", marker="o", ms=3.6, mfc="white", mec=vs.INK, mew=0.9, zorder=6)
+            ax.plot(c[saltos], baixo[saltos], ls="none", marker="o", ms=3.8, mfc=vs.SERIES[1], mec=vs.INK, mew=0.6, zorder=6)
             lvls = eng["level_interval"].to_numpy(dtype=int)
             cuts = np.flatnonzero(lvls[1:] != lvls[:-1]) + 1
             for s_i, e_i in zip(np.r_[0, cuts], np.r_[cuts, len(lvls)] - 1):
                 lvl = int(lvls[s_i])
                 x0, largura = c[s_i] - 0.5, c[e_i] - c[s_i] + 1
-                trecho = ax.add_patch(Rectangle((x0, strip_lo), largura, strip_hi - strip_lo, facecolor=CORES_NIVEL[lvl], edgecolor=vs.INK, hatch=HACHURAS[lvl], linewidth=0.5))
-                t = ax.text(x0 + largura / 2, (strip_lo + strip_hi) / 2, vs.LEVEL_NAMES_PT[lvl], ha="center", va="center", fontsize=8.5, color="#ffffff" if lvl == 3 else vs.INK, zorder=4)
+                trecho = ax.add_patch(Rectangle((x0, strip_lo), largura, strip_hi - strip_lo, facecolor=CORES_NIVEL[lvl], edgecolor="white", linewidth=0.6))
+                t = ax.text(x0 + largura / 2, (strip_lo + strip_hi) / 2, vs.LEVEL_NAMES_PT[lvl], ha="center", va="center", fontsize=8.5, color="#ffffff" if lvl >= 2 else vs.INK, zorder=4)
                 if HACHURAS[lvl]:  # contorno na cor do nível, para a hachura não cortar as letras
                     t.set_path_effects([withStroke(linewidth=3.5, foreground=CORES_NIVEL[lvl])])
                     t.set_clip_path(trecho)
@@ -189,15 +189,15 @@ def conformal_ajustado() -> None:
         (Line2D([], [], color=vs.SERIES[0], lw=1.4), "RUL prevista"),
         (Patch(facecolor=vs.SERIES[0], alpha=ALFA, lw=0), "intervalo de 90%"),
         (Line2D([], [], color="#1a4a86", lw=0.8), "limite inferior do intervalo"),
-        (Line2D([], [], ls="none", marker="o", ms=3.6, mfc="white", mec=vs.INK, mew=0.9), "salto (limite varia ≥ 15; previsão varia ≤ 5)"),
+        (Line2D([], [], ls="none", marker="o", ms=3.8, mfc=vs.SERIES[1], mec=vs.INK, mew=0.6), "salto (limite varia ≥ 15; previsão varia ≤ 5)"),
         (Line2D([], [], color=vs.INK_2, lw=1.1, ls=":"), "RUL verdadeira < 50 daqui em diante"),
     ]
-    niveis = [(Patch(facecolor=CORES_NIVEL[i], edgecolor=vs.INK, hatch=HACHURAS[i], lw=0.5), f"{n} ({LIMITES_NIVEL[i]})") for i, n in enumerate(vs.LEVEL_NAMES_PT)]
+    niveis = [(Patch(facecolor=CORES_NIVEL[i], edgecolor="none"), f"{n} ({LIMITES_NIVEL[i]})") for i, n in enumerate(vs.LEVEL_NAMES_PT)]
     comum = dict(frameon=False, fontsize=9, labelspacing=0.35, handletextpad=0.6, borderaxespad=0)
     fig.legend(*zip(*linhas), loc="lower left", bbox_to_anchor=(0.085, 0.058), ncol=2, columnspacing=1.6, **comum)
     fig.text(0.092, 0.044, "Nível de alerta, no topo de cada painel (limite inferior, em ciclos):", fontsize=9, color=vs.INK, va="center")
     fig.legend(*zip(*niveis), loc="lower left", bbox_to_anchor=(0.085, 0.004), ncol=4, columnspacing=1.6, **comum)
-    fig.savefig(FIG / "F27_conformal_ajustado_cqr.png", dpi=DPI)
+    fig.savefig(FIG / "F27_conformal_ajustado_cqr.png", dpi=DPI, metadata={"Software": None})
     plt.close(fig)
 
 
