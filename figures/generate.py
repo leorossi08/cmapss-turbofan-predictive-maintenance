@@ -30,6 +30,7 @@ FIGURAS: dict[str, tuple[str, str, tuple[str, ...]]] = {
     "4.3": ("F23_decomposicao_ganho.png", "gain_and_conformal.py", ()),
     "4.4": ("F12_deteccao_acumulada.png", "detection_curves.py", ()),
     "4.5": ("F05_carta_controle_residuo_fd004.png", "control_chart.py", ("--so", "f05")),
+    "5.1": ("rul-joelho-125.png", "rul_teto.py", ()),
     "6.1": ("F27_conformal_ajustado_cqr.png", "gain_and_conformal.py", ()),
 }
 
