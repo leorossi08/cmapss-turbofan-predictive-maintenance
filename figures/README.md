@@ -4,8 +4,9 @@ As figuras de dados que aparecem no deck de referência (54 páginas) e na monog
 
 | Slide | Figura na monografia | Arquivo no PDF | Script |
 |---|---|---|---|
-| 11 | 1.1 | `F24_bruto_vs_residuo.png` | `figures/raw_vs_residual.py` |
-| — | 1.2 | `motor5-linha-do-tempo.png` | `figures/motor5_timeline.py` (exige antes `--steps monitoring --subsets FD004`) |
+| — | 1.1 | `F30_regimes_de_voo.png` | `figures/regimes_voo.py` |
+| 11 | 1.2 | `F24_bruto_vs_residuo.png` | `figures/raw_vs_residual.py` |
+| — | 1.3 | `motor5-linha-do-tempo.png` | `figures/motor5_timeline.py` (exige antes `--steps monitoring --subsets FD004`) |
 | — | 2.2 | `F28_voo_vs_desgaste.png` | `figures/flight_vs_wear.py` (só dados brutos) |
 | — | 3.1 | `motor5-mewma.png` | `figures/motor5_charts.py` (só dados brutos) |
 | — | 4.2 | `F29_poder_por_orcamento.png` | `figures/operating_curve.py` (exige antes o estudo de injeção) |

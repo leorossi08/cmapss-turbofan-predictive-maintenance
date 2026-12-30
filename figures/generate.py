@@ -20,8 +20,9 @@ RAIZ = AQUI.parent
 
 # número no PDF da monografia em sete capítulos -> (arquivo gerado, script, argumentos)
 FIGURAS: dict[str, tuple[str, str, tuple[str, ...]]] = {
-    "1.1": ("F24_bruto_vs_residuo.png", "raw_vs_residual.py", ()),
-    "1.2": ("motor5-linha-do-tempo.png", "motor5_timeline.py", ()),
+    "1.1": ("F30_regimes_de_voo.png", "regimes_voo.py", ()),
+    "1.2": ("F24_bruto_vs_residuo.png", "raw_vs_residual.py", ()),
+    "1.3": ("motor5-linha-do-tempo.png", "motor5_timeline.py", ()),
     "2.2": ("F28_voo_vs_desgaste.png", "flight_vs_wear.py", ()),
     "3.1": ("motor5-mewma.png", "motor5_charts.py", ()),
     "4.2": ("F29_poder_por_orcamento.png", "operating_curve.py", ()),
