@@ -60,7 +60,8 @@ def voo_vs_desgaste() -> None:
             fontsize=10, fontweight="bold")
     for x, y in ((r["saudavel"].max(), 0), (r["saudavel"].min(), len(r) - 1)):
         ax.plot([x, x], [y_voo, y], color=vs.INK_2, lw=0.8, ls=":", zorder=1)
-    ax.set_yticks(range(len(r)), [f"{milhar(round(g['setting_1']) * 1000)} pés · Mach {virgula(abs(g['setting_2']), 2)} · manete {inteiro(g['setting_3'])}"
+    nome = {alt: f"R{k}" for k, alt in enumerate(sorted(round(a) for a in r["setting_1"]))}  # R0 a R5, em ordem de altitude
+    ax.set_yticks(range(len(r)), [f"{nome[round(g['setting_1'])]} · {milhar(round(g['setting_1']) * 1000)} pés · Mach {virgula(abs(g['setting_2']), 2)} · manete {inteiro(g['setting_3'])}"
                                   for _, g in r.iterrows()])
     ax.annotate("regime de voo", xy=(0, y_voo), xycoords=("axes fraction", "data"), xytext=(-4, 0), textcoords="offset points",
                 ha="right", va="center", fontsize=9.5, fontweight="bold", color=vs.INK_2)
